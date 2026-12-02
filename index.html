@@ -357,6 +357,56 @@
   .pdfSidnr { text-align:center; color:#c9cfce; font-size:.75rem; margin:6px 0 14px; }
   .pdfLaddar { color:#fff; text-align:center; margin-top:40px; }
   .pdfRam { width:100%; height:100%; border:0; background:#fff; }
+
+  /* ---------- 1.3: datorvy (bred skärm) ---------- */
+  @media (min-width: 1000px) {
+    header { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:24px; padding:10px 28px; }
+    .toppRad { display:contents; }
+    h1 { grid-column:1; grid-row:1; font-size:1.15rem; }
+    h1::before { width:24px; height:28px; }
+    #sparStatus { grid-column:3; grid-row:1; font-size:.8rem; }
+    nav { grid-column:2; grid-row:1; margin:0; width:100%; max-width:520px; justify-self:center; }
+    nav button { padding:8px 6px; font-size:.92rem; }
+    main { max-width:1360px; padding:20px 28px 60px; }
+    .kort { padding:16px 18px; border-radius:14px; margin-bottom:14px; }
+    .kort h2 { font-size:.82rem; margin-bottom:10px; }
+    .tvaSpalt { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start; }
+    .spalt { min-width:0; }
+    #vy-dag .tvaSpalt { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); }
+    #vy-rapport .tvaSpalt { grid-template-columns:380px minmax(0,1fr); }
+    #vy-rapport .spalt.v { position:sticky; top:76px; max-height:calc(100vh - 92px); overflow:auto; }
+    body.anstalld #vy-inst .tvaSpalt, body.anstalld #vy-rapport .tvaSpalt { grid-template-columns:minmax(0,680px); justify-content:center; }
+    body.anstalld #vy-rapport .spalt.v { position:static; max-height:none; }
+    .personBar { max-width:520px; }
+    /* Dag */
+    .dagKnapp .dn { font-size:1.15rem; }
+    .dagKnapp .vd { font-size:.74rem; }
+    .dagKol input.dagTim { height:46px; font-size:1.12rem; }
+    .dagKol .fd b { font-size:.86rem; }
+    .dagKol .fd small { font-size:.62rem; }
+    #dagNot { min-height:5em; }
+    /* Rapport */
+    pre#forhand { max-height:70vh; font-size:.8rem; }
+    .ovDag { font-size:.9rem; border-spacing:3px 4px; }
+    .ovDag th { font-size:.72rem; }
+    .ovDag th small { font-size:.88rem; }
+    .ovDag td.namn, .ovDag td.namn button { font-size:.88rem; }
+    .ovCell { padding:8px 0; font-size:.9rem; }
+    .ovTom { padding:8px 0; }
+    .oversikt { font-size:.9rem; }
+    /* Hovring med mus */
+    .chip:hover, .knapp:hover, .dagKnapp:hover, .ovCell:hover, nav button:not(.vald):hover { filter:brightness(.95); }
+    .ovDag td.namn button:hover, .oversikt td.namn button:hover { color:var(--gul); }
+  }
+  /* Två veckor bredvid varandra i översikten när det finns plats */
+  @media (min-width: 1280px) {
+    .ovProj { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:18px; align-items:start; }
+    .ovProj > .ovPRubrik, .ovProj > table.oversikt { grid-column:1 / -1; }
+    .ovProj .ovVecka + .ovVecka { margin-top:0; }
+    .ovProj .ovVecka:only-of-type { grid-column:1 / -1; }
+  }
+  /* Dator med mus: "Klar"-knappen för telefonens tangentbord behövs inte */
+  @media (hover: hover) and (pointer: fine) and (min-width: 1000px) { .klarRad { display:none !important; } }
 </style>
 </head>
 <body class="utloggad anstalld">
@@ -526,7 +576,7 @@
     <div class="kort">
       <h2>Konto</h2>
       <p id="kontoInfo" style="margin:0 0 8px;font-size:.9rem"></p>
-      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.2</p>
+      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.3</p>
       <div class="knappar">
         <button class="knapp grå" id="bytLosen">Byt lösenord</button>
         <button class="knapp grå" id="loggaUt">Logga ut</button>
@@ -2311,6 +2361,43 @@ document.addEventListener("keydown", e => {
 });
 new MutationObserver(() => document.querySelectorAll("main input[type=text]").forEach(t => t.enterKeyHint = "done"))
   .observe(document.body, { childList: true, subtree: true });
+
+// =====================================================
+//  1.3: DATORVY – två spalter på bred skärm
+//  Korten flyttas in i två spalter när skärmen är minst 1000 px bred och tillbaka när den blir smal.
+//  Samma element flyttas (inga kopior), så allt fungerar exakt som förut.
+// =====================================================
+const DATOR = window.matchMedia("(min-width: 1000px)");
+const kortMed = id => $(id) && $(id).closest(".kort");
+const SPALTER = {
+  "vy-dag": { v: () => [kortMed("dagRemsa"), kortMed("inskick")], h: () => [$("timKort")] },
+  "vy-rapport": { v: () => [kortMed("rapportVem"), $("rapportProjektKort"), kortMed("snabbPeriod"), kortMed("visaPdf")], h: () => [$("oversiktKort"), kortMed("forhand")] },
+  "vy-inst": { v: () => [kortMed("kontoInfo"), kortMed("anvLista"), kortMed("backupNer")], h: () => [kortMed("ftgLista"), kortMed("projLista"), kortMed("postLista")] }
+};
+const ursprung = {};
+function ordnaSpalter() {
+  Object.entries(SPALTER).forEach(([sid, s]) => {
+    const sek = $(sid); if (!sek) return;
+    if (!ursprung[sid]) ursprung[sid] = [...sek.children];
+    let wrap = sek.querySelector(":scope > .tvaSpalt");
+    if (DATOR.matches) {
+      if (wrap) return;
+      wrap = document.createElement("div"); wrap.className = "tvaSpalt";
+      const v = document.createElement("div"); v.className = "spalt v";
+      const hg = document.createElement("div"); hg.className = "spalt h";
+      s.v().filter(Boolean).forEach(e => v.appendChild(e));
+      s.h().filter(Boolean).forEach(e => hg.appendChild(e));
+      wrap.append(v, hg);
+      sek.insertBefore(wrap, sek.firstChild);
+      ursprung[sid].forEach(e => { if (!wrap.contains(e) && e.parentNode !== sek) sek.appendChild(e); });
+    } else if (wrap) {
+      ursprung[sid].forEach(e => sek.appendChild(e));   // tillbaka i ursprunglig ordning
+      wrap.remove();
+    }
+  });
+}
+ordnaSpalter();
+if (DATOR.addEventListener) DATOR.addEventListener("change", ordnaSpalter); else if (DATOR.addListener) DATOR.addListener(ordnaSpalter);
 
 sattPeriod("denna");
 starta();
