@@ -407,6 +407,15 @@
   }
   /* Dator med mus: "Klar"-knappen för telefonens tangentbord behövs inte */
   @media (hover: hover) and (pointer: fine) and (min-width: 1000px) { .klarRad { display:none !important; } }
+
+  /* 1.4: översikt för en person */
+  .ovEn td.namn { white-space:normal; }
+  .ovEtikett { display:block; line-height:1.3; overflow:hidden; padding-top:1px; }
+  .ovEtikett b { display:block; font-size:.8rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ovEtikett small { display:block; font-size:.66rem; color:var(--svag); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ovCell { position:relative; }
+  .ovNot { position:absolute; top:-5px; right:-3px; font-style:normal; font-size:.62rem; line-height:1; }
+  .ovVRubrik .st { vertical-align:middle; }
 </style>
 </head>
 <body class="utloggad anstalld">
@@ -511,6 +520,7 @@
     <div class="kort dold" id="rapportProjektKort">
       <h2>Projekt</h2>
       <div class="flikar" id="rapportProjekt" style="margin-bottom:0"></div>
+      <p class="tips">Tryck på ett eller flera projekt för att kombinera. Tryck igen för att ta bort.</p>
     </div>
 
     <div class="kort">
@@ -576,7 +586,7 @@
     <div class="kort">
       <h2>Konto</h2>
       <p id="kontoInfo" style="margin:0 0 8px;font-size:.9rem"></p>
-      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.3</p>
+      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.4</p>
       <div class="knappar">
         <button class="knapp grå" id="bytLosen">Byt lösenord</button>
         <button class="knapp grå" id="loggaUt">Logga ut</button>
@@ -1513,8 +1523,8 @@ $("veckaNasta").onclick = () => byt(plusDagar(aktuell, 7));
 // =====================================================
 // Rapporten byggs som en lista med delar som blir text, tabell (Excel/CSV) och PDF.
 // del: {k:"list", text, hoger} | {k:"h", text} | {k:"tabell", kol, huvud, grupper, fot, txt} | {k:"rad", text, gra}
-let rProj = "alla";     // projektfilter i rapporten: "alla" eller ett projekt-id
-const iFilter = r => rProj === "alla" || radProj(r) === rProj;
+let rProj = new Set();   // 1.4: projektfilter i rapporten – tomt = alla projekt, annars de valda projektens id
+const iFilter = r => !rProj.size || rProj.has(radProj(r));
 // Vilka projekt som har timmar i perioden (efter filtret)
 function projIPeriod(kartor, fran, till) {
   const ut = new Set();
@@ -1524,13 +1534,13 @@ function projIPeriod(kartor, fran, till) {
 // "3847 · Skede 5" när rapporten har flera projekt, annars bara "Skede 5"
 const etikett = (r, flera) => { const a = aktuellEtikett(radProj(r), r.avser) || "(ej angivet)"; return flera ? projKort(projekt(radProj(r))) + " · " + a : a; };
 function rapportProjNamn(set) {
-  if (rProj !== "alla") return projNamn(projekt(rProj));
+  if (rProj.size) { const n = [...rProj].map(id => projNamn(projekt(id))); return n.length <= 2 ? n.join(" + ") : n.length + " projekt"; }
   if (set.size === 1) return projNamn(projekt([...set][0]));
   if (set.size === 0 && inst.projekten.length === 1) return projNamn(inst.projekten[0]);
   return "Alla projekt";
 }
 function rapportForetag(set) {
-  if (rProj !== "alla") return (projekt(rProj) || {}).foretag || "";
+  if (rProj.size) return unika([...rProj].map(id => (projekt(id) || {}).foretag)).join(", ");
   const ids = set.size ? [...set] : synligaProjekt().map(p => p.id);
   return unika(ids.map(id => (projekt(id) || {}).foretag)).join(", ");
 }
@@ -1602,6 +1612,7 @@ function rapportEn(uid, karta, fran, till) {
   const nr = P.veckor.map(w => w.vecka);
   const R = rubrikDelar(veckoText(nr), [rapportForetag(set), namn, P.veckor.length ? datumIntervall(P.veckor[0].fran, P.veckor[P.veckor.length - 1].till) : ""], P.veckor.length ? P.veckor[P.veckor.length - 1].fran.slice(0, 4) : "", proj);
   R.filnamn = filnamn(namn, nr, proj);
+  R.en = { uid, karta, P, vids: periodVeckor(fran, till) };   // 1.4: för översikten av en person
   const medNot = harNoteringar(P.veckor);
   R.delar = [];
   if (!P.veckor.length) R.delar.push({ k: "rad", text: "Inga timmar under perioden." });
@@ -1906,12 +1917,17 @@ function ritaRapportProjekt() {
   const kort = $("rapportProjektKort"), box = $("rapportProjekt");
   const lista = synligaProjekt();
   kort.classList.toggle("dold", inst.projekten.length < 2);
-  if (rProj !== "alla" && !projekt(rProj)) rProj = "alla";
+  [...rProj].forEach(id => { if (!projekt(id) || projekt(id).borttagen) rProj.delete(id); });
   box.innerHTML = "";
   [{ id: "alla", namn: "Alla projekt" }].concat(lista).forEach(p => {
-    const c = document.createElement("button"); c.className = "chip" + (p.id === rProj ? " på" : "");
+    const pa = p.id === "alla" ? !rProj.size : rProj.has(p.id);
+    const c = document.createElement("button"); c.className = "chip" + (pa ? " på" : "");
     c.textContent = p.id === "alla" ? "Alla projekt" : projNamn(p);
-    c.onclick = () => { rProj = p.id; ritaRapport(); };
+    c.onclick = () => {
+      if (p.id === "alla") rProj.clear();
+      else { if (rProj.has(p.id)) rProj.delete(p.id); else rProj.add(p.id); if (rProj.size === lista.length) rProj.clear(); }
+      ritaRapport();
+    };
     box.append(c);
   });
 }
@@ -1928,6 +1944,8 @@ function ritaRapport() {
 let ovValt = null;   // vald ruta: "projekt|uid|iso" (projekt = "alla" för totalen)
 function ritaOversikt(R) {
   const kort = $("oversiktKort");
+  $("ovVaxla").querySelector("h2 small").textContent = R.en ? "tryck på en ruta för att se noteringen" : "tryck på ett namn för att se och rätta personens tid";
+  if (arAdmin && rVem === "en" && R.en) { ritaOversiktEn(R); return; }
   if (!(arAdmin && rVem === "alla" && R.personer)) { kort.classList.add("dold"); return; }
   kort.classList.remove("dold");
   let ihop = false; try { ihop = localStorage.getItem("ovIhop") === "1"; } catch (e) {}
@@ -2011,6 +2029,83 @@ function ritaOversikt(R) {
     visaVy("dag"); await valjPerson(b.dataset.id);
   });
   $("oversikt").querySelectorAll("button.ovCell").forEach(b => b.onclick = () => { ovValt = ovValt === b.dataset.k ? null : b.dataset.k; ritaOversikt(R); });
+}
+
+// 1.4: Översikt för en enskild person – detaljerad. Per projekt: en rad per skede/ÄTA och dag.
+// Sist (vid flera projekt) en rad per projekt. Tryck på en ruta för att se noteringen.
+function ritaOversiktEn(R) {
+  const kort = $("oversiktKort"); kort.classList.remove("dold");
+  let ihop = false; try { ihop = localStorage.getItem("ovIhop") === "1"; } catch (e) {}
+  kort.classList.toggle("ihop", ihop); $("ovVaxla").setAttribute("aria-expanded", String(!ihop));
+  const [fran, till] = period();
+  const { karta, P, vids } = R.en, dagVis = vids.length <= 2;
+  $("ovSumma").textContent = P.total ? fmt(P.total) + " h" : "";
+  const inskickad = vid => (karta[vid] || {}).status === "inskickad";
+  const allaRader = []; P.veckor.forEach(w => w.dagar.forEach(d => d.rader.forEach(r => allaRader.push({ ...r, iso: d.iso, vid: w.vid }))));
+  const summa = l => l.reduce((a, r) => a + r.t, 0);
+  const pids = new Set(allaRader.map(r => r.pid));
+  const projLista = inst.projekten.filter(p => pids.has(p.id)).map(p => p.id).concat([...pids].filter(id => !projekt(id)));
+  // Ett block per projekt (rader = skede/ÄTA), sist totalt (rader = projekt)
+  const block = projLista.map(pid => ({ pid, rubrik: projNamn(projekt(pid)), under: (projekt(pid) || {}).foretag || "",
+    rader: [...new Set(allaRader.filter(r => r.pid === pid).map(r => r.ra))].sort((a, b) => a.localeCompare(b, "sv", { numeric: true }))
+      .map(ra => ({ etikett: ra, kort: ra.split(" – ")[0], namn: ra.includes(" – ") ? ra.split(" – ").slice(1).join(" – ") : "", match: r => r.pid === pid && r.ra === ra })) }));
+  if (block.length > 1) block.push({ pid: "alla", rubrik: "Totalt alla projekt", under: personNamn(R.en.uid),
+    rader: projLista.map(pid => ({ etikett: projNamn(projekt(pid)), kort: projKort(projekt(pid)), namn: (projekt(pid) || {}).namn || "", match: r => r.pid === pid })) });
+  const radCell = (rad, iso) => allaRader.filter(r => r.iso === iso && rad.match(r));
+  const radVecka = (rad, vid) => allaRader.filter(r => r.vid === vid && rad.match(r));
+  const blockRader = B => B.pid === "alla" ? allaRader : allaRader.filter(r => r.pid === B.pid);
+  let html = "";
+  if (!block.length) html = '<p class="tips" style="margin:0">Inga timmar under perioden.</p>';
+  block.forEach(B => {
+    const bR = blockRader(B);
+    html += '<div class="ovProj' + (B.pid === "alla" ? " totalt" : "") + '"><div class="ovPRubrik"><div><b>' + esc(B.rubrik) + "</b>" + (B.under ? "<small>" + esc(B.under) + "</small>" : "") + "</div><span>" + fmt(summa(bR)) + " h</span></div>";
+    if (dagVis) {
+      vids.forEach((vid, vi) => {
+        const vR = bR.filter(r => r.vid === vid); if (!vR.length) return;
+        const m = plusDagar(veckansMandag(fran), 7 * vi);
+        const dagar = [0, 1, 2, 3, 4, 5, 6].map(i => plusDagar(m, i));
+        const visa = dagar.filter((iso, i) => i < 5 || vR.some(r => r.iso === iso));
+        const ok = inskickad(vid), vs = summa(vR);
+        html += '<div class="ovVecka"><div class="ovVRubrik"><b>Vecka ' + veckaNr(vid) + "</b> " + dm(dagar[0]) + " – " + dm(dagar[6]) +
+          ' <span class="st ' + (ok ? "in" : "ej") + '">' + (ok ? "✓ inskickad" : "ej inskickad") + "</span></div>";
+        html += '<table class="ovDag ovEn"><tr><th></th>' + visa.map(iso => '<th class="' + (iso === idagIso() ? "idag" : "") + '">' + VD_KORT[tillDatum(iso).getDay()] + "<small>" + tillDatum(iso).getDate() + "</small></th>").join("") + "<th>Σ</th></tr>";
+        const kolSum = visa.map(() => 0);
+        B.rader.forEach(rad => {
+          const rs = summa(radVecka(rad, vid)); if (!rs) return;
+          html += '<tr><td class="namn" title="' + esc(rad.etikett) + '"><span class="ovEtikett"><b>' + esc(rad.kort) + "</b>" + (rad.namn && rad.namn !== rad.kort ? "<small>" + esc(rad.namn) + "</small>" : "") + "</span></td>";
+          visa.forEach((iso, i) => {
+            const c = iso >= fran && iso <= till ? radCell(rad, iso) : [], t = summa(c); kolSum[i] += t;
+            const nyck = "en|" + B.pid + "|" + rad.etikett + "|" + iso, not = c.some(r => r.not);
+            html += t ? '<td><button class="ovCell' + (c.length > 1 ? " flera" : "") + (ovValt === nyck ? " vald" : "") + '" data-k="' + esc(nyck) + '">' + fmt(t) + (not ? '<i class="ovNot">📝</i>' : "") + "</button></td>" : '<td><span class="ovTom">–</span></td>';
+          });
+          html += '<td class="vs"><b>' + fmt(rs) + "</b></td></tr>";
+          const [, vp, ve, vi2] = (ovValt || "").split("|");
+          if ((ovValt || "").startsWith("en|") && vp === B.pid && ve === rad.etikett && dagar.includes(vi2)) {
+            const c = radCell(rad, vi2);
+            if (c.length) html += '<tr class="ovInfo"><td colspan="' + (visa.length + 2) + '"><div><b>' + esc(kortDag(vi2)) + " · " + esc(rad.etikett) + "</b>" +
+              c.map(r => '<div class="ovInfoRad"><b>' + fmt(r.t) + " h</b><span>" + esc(B.pid === "alla" ? r.ra : (r.not ? "Notering" : "Ingen notering")) + (r.not ? "<small>📝 " + esc(r.not) + "</small>" : "") + "</span></div>").join("") + "</div></td></tr>";
+          }
+        });
+        html += '<tr class="sumRad"><td>Summa</td>' + kolSum.map(t => "<td>" + (t ? fmt(t) : "–") + "</td>").join("") + "<td>" + fmt(vs) + "</td></tr></table></div>";
+      });
+    } else {
+      html += '<table class="oversikt"><tr><th>' + (B.pid === "alla" ? "Projekt" : "Skede / ÄTA") + "</th>" + vids.map(v => "<th>v." + veckaNr(v) + (inskickad(v) ? ' <span class="st in">✓</span>' : "") + "</th>").join("") + "<th>Totalt</th></tr>";
+      const per = vids.map(() => 0);
+      B.rader.forEach(rad => {
+        const tot = vids.reduce((a, v) => a + summa(radVecka(rad, v)), 0); if (!tot) return;
+        html += '<tr><td class="namn" title="' + esc(rad.etikett) + '">' + esc(rad.etikett) + "</td>";
+        vids.forEach((v, i) => { const s = summa(radVecka(rad, v)); per[i] += s; html += "<td>" + (s ? fmt(s) : "–") + "</td>"; });
+        html += "<td><b>" + fmt(tot) + "</b></td></tr>";
+      });
+      html += '<tr class="sumRad"><td>Summa</td>' + per.map(s => "<td>" + fmt(s) + "</td>").join("") + "<td>" + fmt(summa(bR)) + "</td></tr></table>";
+    }
+    html += "</div>";
+  });
+  if (block.length) html += '<p class="tips" style="margin:8px 0 0">' + (dagVis
+    ? "En rad per skede/ÄTA. 📝 = det finns en notering – tryck på rutan för att läsa den."
+    : "Välj högst två veckor för att se timmarna dag för dag.") + "</p>";
+  $("oversikt").innerHTML = html;
+  $("oversikt").querySelectorAll("button.ovCell").forEach(b => b.onclick = () => { ovValt = ovValt === b.dataset.k ? null : b.dataset.k; ritaOversiktEn(R); });
 }
 $("ovVaxla").onclick = () => {
   const ihop = !$("oversiktKort").classList.contains("ihop");
