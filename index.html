@@ -432,6 +432,9 @@
   .dagTot.vald { box-shadow:0 0 0 2px var(--gul); }
   @media (min-width: 1000px) { .dagTot { height:38px; font-size:1.05rem; } .remsaTotEt { font-size:.78rem; } }
   .dagKol .fd small { white-space:normal; overflow-wrap:anywhere; text-overflow:clip; line-height:1.2; padding:1px 2px 0; }
+
+  /* 1.7: etiketten "Tim" */
+  #remsaVad { font-size:.78rem; }
 </style>
 </head>
 <body class="utloggad anstalld">
@@ -602,7 +605,7 @@
     <div class="kort">
       <h2>Konto</h2>
       <p id="kontoInfo" style="margin:0 0 8px;font-size:.9rem"></p>
-      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.6</p>
+      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.7</p>
       <div class="knappar">
         <button class="knapp grå" id="bytLosen">Byt lösenord</button>
         <button class="knapp grå" id="loggaUt">Logga ut</button>
@@ -1290,7 +1293,7 @@ function ritaDag() {
   if (!lista.length) av.innerHTML = '<p class="tips" style="margin:0">' + (arAdmin ? "Listan är tom – tryck + för att lägga till skeden och ÄTA." : "Listan är tom – be administratören lägga till skeden och ÄTA.") + "</p>";
   ritaVerktyg("postVerktyg", redigeraPostChips, () => { redigeraPostChips = !redigeraPostChips; ritaDag(); }, () => { $("nyPostRuta").classList.toggle("dold"); if (!$("nyPostRuta").classList.contains("dold")) $("dNyKod").focus(); });
   $("valTips").textContent = las ? "Veckan är inskickad och låst." :
-    "Rutorna visar timmarna för " + (val.a ? aktuellEtikett(val.p, val.a) : "valet") + " i " + projNamn(akt) + " – tryck på en dags ruta och skriv. Raden Tot: visar hela dagen. Byt val för att dela upp dagen.";
+    "Varje dags ruta visar timmarna för dagens valda skede/ÄTA (markerat under rutan). Nu valt: " + (val.a ? aktuellEtikett(val.p, val.a) : "–") + " i " + projNamn(akt) + ". Tryck på en dags ruta och skriv – byt skede till höger för att dela upp dagen. Raden Tot: visar hela dagen.";
   ritaNotering(las);
   ritaFordelning(las);
   ritaVecka();
@@ -1407,8 +1410,8 @@ function fyllDagKol(iso, inp, ford) {
   const d = dagFor(iso), s = dagSumma(d), kol = ford.parentNode;
   const redigerar = kol && kol.classList.contains("redigerar");
   const v = dagVal(iso);
-  // 1.6: rutorna visar timmarna för det valda (projekt + skede/ÄTA) varje dag – totalen står i raden Totalt
-  const valdDag = iso === aktuell, vA = dagVal(aktuell), vr = valRad(d, vA), vt = vr ? tolkaTim(vr.t) : 0;
+  // 1.7: varje dags ruta visar timmarna för den dagens valda skede/ÄTA – totalen står i raden Tot:
+  const valdDag = iso === aktuell, vr = valRad(d, v), vt = vr ? tolkaTim(vr.t) : 0;
   if (inp && !redigerar) { inp.value = vt ? fmt(vt) : ""; inp.placeholder = valdDag ? "0" : "–"; }
   if (kol) kol.classList.toggle("har", vt > 0);
   const tc = document.querySelector('#dagRemsa .dagTot[data-iso="' + iso + '"]');
@@ -1427,7 +1430,8 @@ function fyllDagKol(iso, inp, ford) {
 }
 function fordRad(iso, d, r, v) {
   const e = document.createElement("button"); e.type = "button";
-  const vald = iso === aktuell && radProj(r) === v.p && (r.avser || "") === v.a;
+  // 1.7: markera dagens val – på den valda dagen och på dagar med flera skeden/ÄTA
+  const vald = (iso === aktuell || d.rader.filter(x => tolkaTim(x.t) > 0).length > 1) && radProj(r) === v.p && (r.avser || "") === v.a;
   e.className = "fd" + (vald ? " vald" : "");
   e.innerHTML = "<b>" + fmt(tolkaTim(r.t)) + "</b><small>" + esc((r.avser || "–").split(" – ")[0]) + "</small>";
   e.title = fmt(tolkaTim(r.t)) + " h " + (r.avser || "");
@@ -1436,7 +1440,7 @@ function fordRad(iso, d, r, v) {
 }
 // Växla rutan mellan total (vila) och timmar för valt skede/ÄTA (när man skriver)
 // 1.6: etiketten till vänster om rutorna = det som är valt
-function remsaVadHtml() { const v = dagVal(aktuell), kod = (v.a || "").split(" – ")[0]; return "<small>Tim</small>" + esc(kod || "valet"); }
+function remsaVadHtml() { return "Tim"; }   // 1.7: varje dag har sitt eget val
 function redigeraKol(iso, inp, ford, pa) {
   const kol = inp.parentNode; kol.classList.toggle("redigerar", pa);
   const v = dagVal(iso), r = valRad(dagFor(iso), v), kod = (v.a || "").split(" – ")[0];
