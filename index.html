@@ -322,6 +322,21 @@
   .ovDag tr.sumRad td { background:var(--gulLjus); font-weight:700; padding:5px 0; border-radius:5px; font-size:.78rem; }
   .ovDag tr.sumRad td:first-child { padding-left:5px; text-align:left; }
   .ovInfo td { text-align:left; }
+  /* 1.2: namnet på skedet/ÄTA:n syns på knappen */
+  .chip .chipNamn { display:block; font-size:.68rem; font-weight:500; opacity:.75; max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; margin-top:1px; }
+  .chip .chipNamn.saknas { color:var(--rod); opacity:1; font-weight:700; }
+  .chip:has(.chipNamn) { border-radius:12px; text-align:left; }
+  .chip.på .chipNamn { color:#e9e4d8; opacity:.9; }
+  input.saknasNamn { box-shadow:inset 0 0 0 1.5px var(--rod); background:#fff5f5 !important; }
+  /* 1.2: översikten projektvis */
+  .ovProj + .ovProj { margin-top:18px; }
+  .ovPRubrik { display:flex; justify-content:space-between; align-items:baseline; gap:8px; background:var(--gulLjus); border-left:4px solid var(--gul); border-radius:0 8px 8px 0; padding:6px 9px; margin:0 0 8px; }
+  .ovPRubrik b { font-size:.86rem; }
+  .ovPRubrik small { display:block; font-size:.7rem; color:var(--svag); font-weight:500; }
+  .ovPRubrik span { font-weight:800; font-size:.86rem; white-space:nowrap; }
+  .ovProj.totalt .ovPRubrik { background:var(--svart); color:#fff; border-left-color:var(--gul); }
+  .ovProj.totalt .ovPRubrik small { color:#c9cfce; }
+  .ovProj.totalt .ovPRubrik span { color:var(--gul); }
   .ovInfo td > div { background:var(--falt); border-radius:9px; padding:7px 9px; font-size:.8rem; box-shadow:inset 0 0 0 1.5px var(--gul); }
   .ovInfoRad { display:flex; gap:8px; padding-top:4px; }
   .ovInfoRad > b { min-width:38px; text-align:right; }
@@ -410,7 +425,7 @@
       <div class="flikar" id="avserVal"></div>
       <div class="nyVal dold" id="nyPostRuta">
         <input type="text" id="dNyKod" placeholder="ÄTA 050" aria-label="Kod">
-        <input type="text" id="dNyText" placeholder="Beskrivning (valfritt)" aria-label="Beskrivning">
+        <input type="text" id="dNyText" placeholder="Namn (krävs för ÄTA)" aria-label="Namn">
         <button class="knapp" id="dNyPostOk">Lägg till</button>
       </div>
       <p class="tips" id="valTips"></p>
@@ -511,7 +526,7 @@
     <div class="kort">
       <h2>Konto</h2>
       <p id="kontoInfo" style="margin:0 0 8px;font-size:.9rem"></p>
-      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.1</p>
+      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.2</p>
       <div class="knappar">
         <button class="knapp grå" id="bytLosen">Byt lösenord</button>
         <button class="knapp grå" id="loggaUt">Logga ut</button>
@@ -562,7 +577,7 @@
       <div id="postLista"></div>
       <div class="postReg ny">
         <input type="text" id="nyKod" placeholder="ÄTA 050">
-        <input type="text" id="nyText" placeholder="Beskrivning (valfritt)">
+        <input type="text" id="nyText" placeholder="Namn, t.ex. separering dagvatten/spill hus B, C (krävs för ÄTA)">
       </div>
       <button class="knapp ljus" id="nyPost" style="width:100%;margin-top:4px">+ Lägg till i listan</button>
       <p class="tips">I rapporten visas t.ex. "ÄTA 036 – kabel under byggväg för belysning". Byter du namn på en post följer redan inlagda timmar med.</p>
@@ -726,6 +741,14 @@ let anvandare = [];         // alla användare (bara administratören)
 let alla = null;            // { uid: veckor } för samlad rapport
 
 const postEtikett = p => (p.text || "").trim() ? p.kod.trim() + " – " + p.text.trim() : p.kod.trim();
+// 1.2: aktuellt namn för en rad – samma kod i projektets lista ger dagens namn (mellanslag och versaler spelar ingen roll)
+const kodNorm = s => (s || "").toLowerCase().replace(/\s+/g, "");
+function aktuellEtikett(pid, avser) {
+  const a = (avser || "").trim(), p = projekt(pid); if (!a || !p) return a;
+  if (p.poster.some(x => postEtikett(x) === a)) return a;
+  const k = kodNorm(a.split(" – ")[0]), post = p.poster.find(x => kodNorm(x.kod) === k);
+  return post ? postEtikett(post) : a;
+}
 const harRader = d => d && (d.rader || []).some(r => tolkaTim(r.t) > 0 || (r.avser || "").trim());
 const dagSumma = d => (d && d.rader || []).reduce((s, r) => s + tolkaTim(r.t), 0);
 // ---------- Projekt ----------
@@ -953,7 +976,7 @@ async function inloggad(user) {
   aktivt();
   $("lagringsInfo").textContent = "Tiden sparas säkert i molnet och finns på alla dina enheter. Den fungerar även utan täckning och skickas när du har nät igen. " +
     (arAdmin ? "Som administratör ser du allas tider." : "Bara du och administratören ser din tid.");
-  if (arAdmin) await hamtaAnvandare();
+  if (arAdmin) { sattPeriod("tva"); await hamtaAnvandare(); }   // 1.2: översikten visar två veckor
   await laddaPerson(minId);
 }
 
@@ -1169,6 +1192,8 @@ function ritaDag() {
     const c = document.createElement("button"); const tt = timPost(et);
     c.className = "chip" + (et === val.a ? " på" : tt > 0 ? " delvis" : "");
     c.textContent = p.kod.trim(); c.title = et; c.disabled = las && !redigeraPostChips;
+    if ((p.text || "").trim()) { const n = document.createElement("small"); n.className = "chipNamn"; n.textContent = p.text.trim(); c.append(n); }
+    else if (arAta(p.kod) && arAdmin) { const n = document.createElement("small"); n.className = "chipNamn saknas"; n.textContent = "namn saknas"; c.append(n); }
     if (!redigeraPostChips) timText(c, tt);
     if (redigeraPostChips) {
       const x = document.createElement("span"); x.className = "x"; x.textContent = "×"; c.append(x);
@@ -1189,7 +1214,7 @@ function ritaDag() {
   if (!lista.length) av.innerHTML = '<p class="tips" style="margin:0">' + (arAdmin ? "Listan är tom – tryck + för att lägga till skeden och ÄTA." : "Listan är tom – be administratören lägga till skeden och ÄTA.") + "</p>";
   ritaVerktyg("postVerktyg", redigeraPostChips, () => { redigeraPostChips = !redigeraPostChips; ritaDag(); }, () => { $("nyPostRuta").classList.toggle("dold"); if (!$("nyPostRuta").classList.contains("dold")) $("dNyKod").focus(); });
   $("valTips").textContent = las ? "Veckan är inskickad och låst." :
-    "Rutorna i veckan visar dagens total. Tryck på dagens ruta och skriv timmarna för " + (val.a ? val.a.split(" – ")[0] : "valet") + ". Byt val för att dela upp dagen.";
+    "Rutorna i veckan visar dagens total. Tryck på dagens ruta och skriv timmarna för " + (val.a ? aktuellEtikett(val.p, val.a) : "valet") + ". Byt val för att dela upp dagen.";
   ritaNotering(las);
   ritaFordelning(las);
   ritaVecka();
@@ -1197,7 +1222,7 @@ function ritaDag() {
 // Dagboksnotering för dagens val (en notering per dag, projekt och skede/ÄTA)
 function ritaNotering(las) {
   const val = dagVal(aktuell), r = valRad(dagFor(aktuell), val);
-  const kort = val.a ? val.a.split(" – ")[0] : "";
+  const kort = val.a ? aktuellEtikett(val.p, val.a) : "";
   $("notEtikett").textContent = "Dagboksnotering" + (kort ? " – " + kort : "");
   const t = $("dagNot");
   if (document.activeElement !== t) t.value = r ? (r.not || "") : "";
@@ -1240,7 +1265,7 @@ function ritaFordelning(las) {
   box.innerHTML = "";
   rader.forEach(r => {
     const rad = document.createElement("div"); rad.className = "fordRad";
-    rad.innerHTML = "<b>" + fmt(tolkaTim(r.t)) + " h</b><span>" + esc(r.avser || "(ej angivet)") + (flera ? " <small>" + esc(projKort(projekt(radProj(r)))) + "</small>" : "") + "</span>";
+    rad.innerHTML = "<b>" + fmt(tolkaTim(r.t)) + " h</b><span>" + esc(aktuellEtikett(radProj(r), r.avser) || "(ej angivet)") + (flera ? " <small>" + esc(projKort(projekt(radProj(r)))) + "</small>" : "") + "</span>";
     if (!las) {
       const x = document.createElement("button"); x.textContent = "×"; x.setAttribute("aria-label", "Ta bort");
       x.onclick = () => { d.rader = d.rader.filter(y => y !== r); sparaVecka(veckaId(aktuell)); ritaDag(); };
@@ -1365,6 +1390,7 @@ function dagNyttProj() {
 }
 function dagNyPost() {
   const kod = $("dNyKod").value.trim(); if (!kod) { $("dNyKod").focus(); return; }
+  if (arAta(kod) && !$("dNyText").value.trim()) { toast("Skriv vad ÄTA:n heter – namnet används som fakturaunderlag"); $("dNyText").focus(); return; }
   const akt = projekt(dagVal(aktuell).p);
   const post = { id: nyId(), kod, text: $("dNyText").value.trim() };
   akt.poster.push(post); $("dNyKod").value = ""; $("dNyText").value = ""; $("nyPostRuta").classList.add("dold");
@@ -1446,7 +1472,7 @@ function projIPeriod(kartor, fran, till) {
   return ut;
 }
 // "3847 · Skede 5" när rapporten har flera projekt, annars bara "Skede 5"
-const etikett = (r, flera) => { const a = (r.avser || "").trim() || "(ej angivet)"; return flera ? projKort(projekt(radProj(r))) + " · " + a : a; };
+const etikett = (r, flera) => { const a = aktuellEtikett(radProj(r), r.avser) || "(ej angivet)"; return flera ? projKort(projekt(radProj(r))) + " · " + a : a; };
 function rapportProjNamn(set) {
   if (rProj !== "alla") return projNamn(projekt(rProj));
   if (set.size === 1) return projNamn(projekt([...set][0]));
@@ -1464,7 +1490,7 @@ function personRapport(karta, fran, till, flera) {
   Object.keys(dagar).filter(k => k >= fran && k <= till).sort().forEach(iso => {
     const vid = veckaId(iso);
     const rader = dagar[iso].rader.filter(r => iFilter(r) && (tolkaTim(r.t) > 0 || (r.avser || "").trim()))
-      .map(r => ({ t: tolkaTim(r.t), avser: etikett(r, flera), ra: (r.avser || "").trim() || "(ej angivet)", pid: radProj(r), not: (r.not || "").trim().replace(/\s+/g, " ") }))
+      .map(r => ({ t: tolkaTim(r.t), avser: etikett(r, flera), ra: aktuellEtikett(radProj(r), r.avser) || "(ej angivet)", pid: radProj(r), not: (r.not || "").trim().replace(/\s+/g, " ") }))
       .filter(r => r.t > 0);
     if (!rader.length) return;
     let w = veckorL[veckorL.length - 1];
@@ -1846,9 +1872,10 @@ function ritaRapport() {
   $("forhand").textContent = tillText(R);
   ritaOversikt(R);
 }
-// Översikten: upp till 2 veckor visas dag för dag (en tabell per vecka), längre perioder per vecka.
+// Översikten (1.2): uppdelad projektvis – en tabell per projekt med timmar, sist totalt alla projekt.
+// Upp till 2 veckor visas dag för dag (en tabell per vecka), längre perioder per vecka.
 // Kortet kan fällas ihop – valet sparas i telefonen.
-let ovValt = null;   // vald ruta i dag-för-dag-tabellen: "uid|iso"
+let ovValt = null;   // vald ruta: "projekt|uid|iso" (projekt = "alla" för totalen)
 function ritaOversikt(R) {
   const kort = $("oversiktKort");
   if (!(arAdmin && rVem === "alla" && R.personer)) { kort.classList.add("dold"); return; }
@@ -1860,54 +1887,74 @@ function ritaOversikt(R) {
   const vids = R.vids, dagVis = vids.length <= 2;
   const namn = x => x.a.namn || x.a.epost;
   const inskickad = (x, vid) => (x.karta[vid] || {}).status === "inskickad";
-  const veckaSum = (x, vid) => x.P.veckor.filter(w => w.vid === vid).reduce((a, w) => a + w.summa, 0);
   const tot = R.personer.reduce((a, x) => a + x.P.total, 0);
   $("ovSumma").textContent = tot ? fmt(tot) + " h" : "";
+  // Raderna (efter projektfiltret) för en person en dag, bara ett projekt eller alla
+  const dagRader = (x, iso, pid) => {
+    for (const w of x.P.veckor) for (const d of w.dagar) if (d.iso === iso) return d.rader.filter(r => pid === "alla" || r.pid === pid);
+    return [];
+  };
+  const summa = l => l.reduce((a, r) => a + r.t, 0);
+  const veckaSum = (x, vid, pid) => x.P.veckor.filter(w => w.vid === vid).reduce((a, w) => a + w.dagar.reduce((b, d) => b + summa(d.rader.filter(r => pid === "alla" || r.pid === pid)), 0), 0);
+  const persTot = (x, pid) => vids.reduce((a, vid) => a + veckaSum(x, vid, pid), 0);
+  // Projekten med timmar i perioden, i samma ordning som i inställningarna
+  const pids = new Set(); R.personer.forEach(x => x.P.veckor.forEach(w => w.dagar.forEach(d => d.rader.forEach(r => pids.add(r.pid)))));
+  const projLista = inst.projekten.filter(p => pids.has(p.id)).map(p => p.id).concat([...pids].filter(id => !projekt(id)));
+  const block = projLista.map(pid => ({ pid, rubrik: projNamn(projekt(pid)), under: (projekt(pid) || {}).foretag || "" }));
+  if (block.length > 1) block.push({ pid: "alla", rubrik: "Totalt alla projekt", under: "alla timmar per person" });
+  const statusBricka = (x, vid, vs) => vs ? '<span class="st ' + (inskickad(x, vid) ? "in" : "ej") + '">' + (inskickad(x, vid) ? "✓" : "ej") + "</span>" : "";
   let html = "";
-  if (dagVis) {
-    vids.forEach((vid, vi) => {
-      const m = plusDagar(veckansMandag(fran), 7 * vi);
-      const dagar = [0, 1, 2, 3, 4, 5, 6].map(i => plusDagar(m, i));
-      const dagRader = (x, iso) => { for (const w of x.P.veckor) for (const d of w.dagar) if (d.iso === iso) return d; return null; };
-      const synlig = dagar.filter(iso => iso >= fran && iso <= till);
-      // Lördag/söndag visas bara om någon har timmar då
-      const visa = dagar.filter((iso, i) => i < 5 || R.personer.some(x => dagRader(x, iso)));
-      html += '<div class="ovVecka"><div class="ovVRubrik"><b>Vecka ' + veckaNr(vid) + "</b> " + dm(dagar[0]) + " – " + dm(dagar[6]) + "</div>";
-      html += '<table class="ovDag"><tr><th></th>' + visa.map(iso => '<th class="' + (iso === idagIso() ? "idag" : "") + '">' + VD_KORT[(tillDatum(iso).getDay())] + "<small>" + tillDatum(iso).getDate() + "</small></th>").join("") + "<th>Σ</th></tr>";
-      const kolSum = visa.map(() => 0); let vtot = 0;
-      R.personer.forEach(x => {
-        const ok = inskickad(x, vid), vs = veckaSum(x, vid); vtot += vs;
-        html += '<tr><td class="namn"><button data-id="' + esc(x.a.id) + '">' + esc(namn(x)) + "</button></td>";
-        visa.forEach((iso, i) => {
-          const d = synlig.includes(iso) ? dagRader(x, iso) : null, t = d ? d.summa : 0; kolSum[i] += t;
-          const nyck = x.a.id + "|" + iso, flera = d && d.rader.length > 1;
-          html += t ? '<td><button class="ovCell' + (flera ? " flera" : "") + (ovValt === nyck ? " vald" : "") + '" data-k="' + esc(nyck) + '">' + fmt(t) + "</button></td>" : '<td><span class="ovTom">–</span></td>';
+  if (!block.length) html = '<p class="tips" style="margin:0">Inga timmar under perioden.</p>';
+  block.forEach(B => {
+    // Bara personer som har timmar i projektet (totalen visar alla som är med i rapporten)
+    const pers = B.pid === "alla" ? R.personer : R.personer.filter(x => persTot(x, B.pid) > 0);
+    const btot = pers.reduce((a, x) => a + persTot(x, B.pid), 0);
+    html += '<div class="ovProj' + (B.pid === "alla" ? " totalt" : "") + '"><div class="ovPRubrik"><div><b>' + esc(B.rubrik) + "</b>" + (B.under ? "<small>" + esc(B.under) + "</small>" : "") + "</div><span>" + fmt(btot) + " h</span></div>";
+    if (dagVis) {
+      vids.forEach((vid, vi) => {
+        if (B.pid !== "alla" && !pers.some(x => veckaSum(x, vid, B.pid) > 0)) return;   // veckan saknar timmar i projektet
+        const m = plusDagar(veckansMandag(fran), 7 * vi);
+        const dagar = [0, 1, 2, 3, 4, 5, 6].map(i => plusDagar(m, i));
+        const synlig = dagar.filter(iso => iso >= fran && iso <= till);
+        // Lördag/söndag visas bara om någon har timmar då i projektet
+        const visa = dagar.filter((iso, i) => i < 5 || pers.some(x => summa(dagRader(x, iso, B.pid)) > 0));
+        html += '<div class="ovVecka"><div class="ovVRubrik"><b>Vecka ' + veckaNr(vid) + "</b> " + dm(dagar[0]) + " – " + dm(dagar[6]) + "</div>";
+        html += '<table class="ovDag"><tr><th></th>' + visa.map(iso => '<th class="' + (iso === idagIso() ? "idag" : "") + '">' + VD_KORT[(tillDatum(iso).getDay())] + "<small>" + tillDatum(iso).getDate() + "</small></th>").join("") + "<th>Σ</th></tr>";
+        const kolSum = visa.map(() => 0); let vtot = 0;
+        pers.forEach(x => {
+          const vs = veckaSum(x, vid, B.pid); vtot += vs;
+          html += '<tr><td class="namn"><button data-id="' + esc(x.a.id) + '">' + esc(namn(x)) + "</button></td>";
+          visa.forEach((iso, i) => {
+            const rad = synlig.includes(iso) ? dagRader(x, iso, B.pid) : [], t = summa(rad); kolSum[i] += t;
+            const nyck = B.pid + "|" + x.a.id + "|" + iso, flera = rad.length > 1;
+            html += t ? '<td><button class="ovCell' + (flera ? " flera" : "") + (ovValt === nyck ? " vald" : "") + '" data-k="' + esc(nyck) + '">' + fmt(t) + "</button></td>" : '<td><span class="ovTom">–</span></td>';
+          });
+          html += '<td class="vs"><b>' + (vs ? fmt(vs) : "–") + "</b>" + statusBricka(x, vid, vs) + "</td></tr>";
+          // Detaljrad under personen när en av hens rutor i den här tabellen är vald
+          const [vp, vu, vi2] = (ovValt || "").split("|");
+          if (vp === B.pid && vu === x.a.id && dagar.includes(vi2)) {
+            const rad = dagRader(x, vi2, B.pid), flerProj = B.pid === "alla" && block.length > 1;
+            if (rad.length) html += '<tr class="ovInfo"><td colspan="' + (visa.length + 2) + '"><div><b>' + esc(namn(x)) + " · " + kortDag(vi2) + "</b>" +
+              rad.map(r => '<div class="ovInfoRad"><b>' + fmt(r.t) + " h</b><span>" + esc(flerProj ? projKort(projekt(r.pid)) + " · " + r.ra : r.ra) + (r.not ? '<small>📝 ' + esc(r.not) + "</small>" : "") + "</span></div>").join("") + "</div></td></tr>";
+          }
         });
-        html += '<td class="vs"><b>' + (vs ? fmt(vs) : "–") + "</b>" + (vs ? '<span class="st ' + (ok ? "in" : "ej") + '">' + (ok ? "✓" : "ej") + "</span>" : "") + "</td></tr>";
-        // Detaljrad under personen när en av hens rutor är vald
-        if (ovValt && ovValt.startsWith(x.a.id + "|") && dagar.includes(ovValt.split("|")[1])) {
-          const iso = ovValt.split("|")[1], d = dagRader(x, iso);
-          if (d) html += '<tr class="ovInfo"><td colspan="' + (visa.length + 2) + '"><div><b>' + esc(namn(x)) + " · " + kortDag(iso) + "</b>" +
-            d.rader.map(r => '<div class="ovInfoRad"><b>' + fmt(r.t) + " h</b><span>" + esc(r.avser) + (r.not ? '<small>📝 ' + esc(r.not) + "</small>" : "") + "</span></div>").join("") + "</div></td></tr>";
-        }
+        html += '<tr class="sumRad"><td>Summa</td>' + kolSum.map(t => "<td>" + (t ? fmt(t) : "–") + "</td>").join("") + "<td>" + fmt(vtot) + "</td></tr></table></div>";
       });
-      html += '<tr class="sumRad"><td>Summa</td>' + kolSum.map(t => "<td>" + (t ? fmt(t) : "–") + "</td>").join("") + "<td>" + fmt(vtot) + "</td></tr></table></div>";
-    });
-    html += '<p class="tips" style="margin:6px 0 0">Tryck på en ruta för att se vad timmarna gällde. Randig ruta = dagen är uppdelad på flera skeden/ÄTA.</p>';
-  } else {
-    html = '<table class="oversikt"><tr><th>Person</th>' + vids.map(v => "<th>v." + veckaNr(v) + "</th>").join("") + "<th>Totalt</th></tr>";
-    const per = vids.map(() => 0);
-    R.personer.forEach(x => {
-      html += '<tr><td class="namn"><button data-id="' + esc(x.a.id) + '">' + esc(namn(x)) + "</button></td>";
-      vids.forEach((vid, i) => {
-        const s = veckaSum(x, vid); per[i] += s; const ok = inskickad(x, vid);
-        html += "<td>" + (s ? fmt(s) : "–") + (s || ok ? '<span class="st ' + (ok ? "in" : "ej") + '">' + (ok ? "✓" : "ej") + "</span>" : "") + "</td>";
+    } else {
+      html += '<table class="oversikt"><tr><th>Person</th>' + vids.map(v => "<th>v." + veckaNr(v) + "</th>").join("") + "<th>Totalt</th></tr>";
+      const per = vids.map(() => 0);
+      pers.forEach(x => {
+        html += '<tr><td class="namn"><button data-id="' + esc(x.a.id) + '">' + esc(namn(x)) + "</button></td>";
+        vids.forEach((vid, i) => { const s = veckaSum(x, vid, B.pid); per[i] += s; html += "<td>" + (s ? fmt(s) : "–") + statusBricka(x, vid, s) + "</td>"; });
+        html += "<td><b>" + fmt(persTot(x, B.pid)) + "</b></td></tr>";
       });
-      html += "<td><b>" + fmt(x.P.total) + "</b></td></tr>";
-    });
-    html += '<tr class="sumRad"><td>Summa</td>' + per.map(s => "<td>" + fmt(s) + "</td>").join("") + "<td>" + fmt(tot) + "</td></tr></table>";
-    html += '<p class="tips" style="margin:6px 0 0">Välj högst två veckor för att se timmarna dag för dag.</p>';
-  }
+      html += '<tr class="sumRad"><td>Summa</td>' + per.map(s => "<td>" + fmt(s) + "</td>").join("") + "<td>" + fmt(btot) + "</td></tr></table>";
+    }
+    html += "</div>";
+  });
+  if (block.length) html += '<p class="tips" style="margin:8px 0 0">' + (dagVis
+    ? "Tryck på en ruta för att se vad timmarna gällde. Randig ruta = dagen är uppdelad på flera skeden/ÄTA."
+    : "Välj högst två veckor för att se timmarna dag för dag.") + "</p>";
   $("oversikt").innerHTML = html;
   $("oversikt").querySelectorAll("button[data-id]").forEach(b => b.onclick = async () => {
     sattRVem("en");
@@ -2111,7 +2158,8 @@ function ritaPoster() {
   proj.poster.forEach(p => {
     const rad = document.createElement("div"); rad.className = "postReg";
     const kod = document.createElement("input"); kod.type = "text"; kod.value = p.kod; kod.setAttribute("aria-label", "Kod");
-    const txt = document.createElement("input"); txt.type = "text"; txt.value = p.text || ""; txt.placeholder = "Beskrivning"; txt.setAttribute("aria-label", "Beskrivning");
+    const txt = document.createElement("input"); txt.type = "text"; txt.value = p.text || ""; txt.placeholder = arAta(p.kod) ? "⚠ Namn saknas – skriv vad ÄTA:n heter" : "Namn"; txt.setAttribute("aria-label", "Namn");
+    if (arAta(p.kod) && !(p.text || "").trim()) txt.classList.add("saknasNamn");
     // Namnbyte följer med i tiden som visas, i samma projekt (andras tid behåller sin text)
     const andra = () => {
       const gammal = postEtikett(p); p.kod = kod.value; p.text = txt.value; const ny = postEtikett(p);
@@ -2131,6 +2179,7 @@ function ritaPoster() {
 }
 function laggTillPost() {
   const kod = $("nyKod").value.trim(); if (!kod) { $("nyKod").focus(); return; }
+  if (arAta(kod) && !$("nyText").value.trim()) { toast("Skriv vad ÄTA:n heter – namnet används som fakturaunderlag"); $("nyText").focus(); return; }
   const proj = projekt(redigeraProj) || aktivt();
   proj.poster.push({ id: nyId(), kod, text: $("nyText").value.trim() });
   $("nyKod").value = ""; $("nyText").value = "";
