@@ -244,6 +244,11 @@
   .dagKol input.dagTim:disabled { background:var(--falt); color:var(--svag); }
   .dagKol.vald input.dagTim { box-shadow:inset 0 0 0 2px var(--svart); }
   .dagKol .sum { font-size:.66rem; color:var(--svag); text-align:center; min-height:1em; font-weight:600; }
+  /* 1.5: vad den valda dagens ruta gäller */
+  .dagKol .valEt { font-size:.58rem; font-weight:800; color:var(--gul); text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.15; margin:-2px 0 0; }
+  .dagKol.vald:not(.har) input.dagTim { background:#fff; box-shadow:inset 0 0 0 2px var(--svart); }
+  @media (min-width: 1000px) { .dagKol .valEt { font-size:.68rem; } }
+  .dagKol .fd small { line-height:1.3; }   /* 1.5: prickarna i Å/Ä/Ö klipps inte */
   .remsaTips { font-size:.72rem; color:var(--svag); text-align:center; margin:6px 0 0; }
   .valRubrik { display:flex; justify-content:space-between; align-items:flex-end; margin-top:6px; }
   .valRubrik label { margin:4px 0 4px; }
@@ -586,7 +591,7 @@
     <div class="kort">
       <h2>Konto</h2>
       <p id="kontoInfo" style="margin:0 0 8px;font-size:.9rem"></p>
-      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.4</p>
+      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.5</p>
       <div class="knappar">
         <button class="knapp grå" id="bytLosen">Byt lösenord</button>
         <button class="knapp grå" id="loggaUt">Logga ut</button>
@@ -1274,7 +1279,7 @@ function ritaDag() {
   if (!lista.length) av.innerHTML = '<p class="tips" style="margin:0">' + (arAdmin ? "Listan är tom – tryck + för att lägga till skeden och ÄTA." : "Listan är tom – be administratören lägga till skeden och ÄTA.") + "</p>";
   ritaVerktyg("postVerktyg", redigeraPostChips, () => { redigeraPostChips = !redigeraPostChips; ritaDag(); }, () => { $("nyPostRuta").classList.toggle("dold"); if (!$("nyPostRuta").classList.contains("dold")) $("dNyKod").focus(); });
   $("valTips").textContent = las ? "Veckan är inskickad och låst." :
-    "Rutorna i veckan visar dagens total. Tryck på dagens ruta och skriv timmarna för " + (val.a ? aktuellEtikett(val.p, val.a) : "valet") + ". Byt val för att dela upp dagen.";
+    "Den valda dagens ruta visar timmarna för " + (val.a ? aktuellEtikett(val.p, val.a) : "valet") + " i " + projNamn(akt) + " – tryck på den och skriv. De andra dagarna visar dagens total. Byt val för att dela upp dagen.";
   ritaNotering(las);
   ritaFordelning(las);
   ritaVecka();
@@ -1382,9 +1387,20 @@ function ritaVecka() {
 function fyllDagKol(iso, inp, ford) {
   const d = dagFor(iso), s = dagSumma(d), kol = ford.parentNode;
   const redigerar = kol && kol.classList.contains("redigerar");
-  if (inp && !redigerar) inp.value = s ? fmt(s) : "";
-  if (kol) kol.classList.toggle("har", s > 0);
   const v = dagVal(iso);
+  // 1.5: den valda dagen visar timmarna för valt projekt + skede/ÄTA, övriga dagar dagens total
+  const valdDag = iso === aktuell, vr = valdDag ? valRad(d, v) : null, vt = vr ? tolkaTim(vr.t) : 0;
+  if (inp && !redigerar) { inp.value = valdDag ? (vt ? fmt(vt) : "") : (s ? fmt(s) : ""); inp.placeholder = valdDag ? "0" : "–"; }
+  if (kol) kol.classList.toggle("har", valdDag ? vt > 0 : s > 0);
+  if (kol) {
+    let et = kol.querySelector(".valEt");
+    if (valdDag) {
+      if (!et) { et = document.createElement("div"); et.className = "valEt"; kol.insertBefore(et, ford); }
+      const kod = (v.a || "").split(" – ")[0] || "valt";
+      et.textContent = kod + (synligaProjekt().length > 1 ? " · " + projKort(projekt(v.p)) : "");
+      et.title = (v.a ? aktuellEtikett(v.p, v.a) : "") + " · " + projNamn(projekt(v.p));
+    } else if (et) et.remove();
+  }
   const rader = d ? d.rader.filter(r => tolkaTim(r.t) > 0) : [];
   ford.innerHTML = "";
   rader.forEach(r => ford.append(fordRad(iso, d, r, v)));
@@ -1410,6 +1426,7 @@ function markeraVald() {
   document.querySelectorAll("#dagRemsa .dagKol").forEach(k => {
     const iso = k.querySelector(".dagTim").dataset.iso, v = iso === aktuell;
     k.classList.toggle("vald", v); k.querySelector(".dagKnapp").classList.toggle("vald", v);
+    fyllDagKol(iso, k.querySelector(".dagTim"), k.querySelector(".ford"));   // 1.5: byt mellan total och valt
   });
 }
 // Rita om valrutan utan att röra remsan (så att fältet man skriver i behåller fokus)
