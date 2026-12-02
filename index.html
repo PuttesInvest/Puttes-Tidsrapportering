@@ -435,6 +435,44 @@
 
   /* 1.7: etiketten "Tim" */
   #remsaVad { font-size:.78rem; }
+
+  /* 1.8: frånvaro – blågrå */
+  :root { --fran:#5f748c; --franLjus:#e4e9ef; }
+  #franRad { margin-top:2px; }
+  .chip.fran { background:var(--franLjus); box-shadow:inset 0 0 0 1px #c3ccd7; color:#34445a; }
+  .chip.fran.på { background:var(--fran); color:#fff; box-shadow:none; }
+  .chip.fran.på::before { color:#fff; }
+  .chip.fran.delvis { background:repeating-linear-gradient(135deg, var(--franLjus) 0 6px, #fff 6px 12px); box-shadow:inset 0 0 0 1.5px var(--fran); }
+  .chip.fran .chipTim, .chip.fran.på .chipTim { color:inherit; opacity:.85; }
+  #franVerktyg button.pa { background:var(--fran); color:#fff; }
+  .dagKol.har.fran input.dagTim { background:var(--fran); color:#fff; }
+  .dagKol .fd.fran { background:var(--franLjus); box-shadow:inset 0 0 0 1px #c3ccd7; }
+  .dagKol .fd.fran.vald { box-shadow:inset 0 0 0 1.5px var(--fran); }
+  .dagTot.har.fran { background:var(--fran); color:#fff; }
+  .ovProj.fran .ovPRubrik { background:var(--franLjus); border-left-color:var(--fran); }
+  .ovProj.fran .ovCell { background:var(--fran); color:#fff; }
+  .ovProj.fran .ovCell.flera { background:repeating-linear-gradient(135deg, var(--fran) 0 5px, #7d90a6 5px 10px); }
+  .ovCell.franCell { background:var(--fran); color:#fff; }
+  .franAnv { padding:8px 0; border-bottom:1px solid var(--linje); }
+  .franAnv:last-child { border-bottom:none; }
+  .franAnvNamn { font-weight:700; font-size:.88rem; margin-bottom:5px; }
+  .franNamn { font-weight:600; font-size:.9rem; padding:7px 4px; }
+
+  /* 1.9: dagar med annat projekt än det valda */
+  .dagKol.har.annat input.dagTim { background:#efe7d6; color:#a3916b; box-shadow:inset 0 0 0 1px #e0d3b8; }
+  .dagKol.har.fran.annat input.dagTim { background:#e2e7ed; color:#7d8ea3; box-shadow:inset 0 0 0 1px #cdd5df; }
+  .dagKol .annatEt { font-size:.58rem; font-weight:700; color:#a3916b; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.15; margin:-2px 0 0; }
+  @media (min-width: 1000px) { .dagKol .annatEt { font-size:.68rem; } }
+  .chip.saker { background:#fee2e2 !important; color:var(--rod) !important; box-shadow:inset 0 0 0 1.5px #fca5a5 !important; }
+  .chip.saker .chipTim, .chip.saker .chipNamn, .chip.saker::before { display:none; }
+  /* 1.9: över 40 h */
+  .otRad { color:#b45309 !important; font-weight:700; }
+  #veckaSumma.ot { color:#b45309; }
+  .otBricka { display:inline-block; margin-left:3px; padding:0 5px; border-radius:999px; background:#fef3c7; color:#92400e; font-size:.66rem; font-weight:800; white-space:nowrap; }
+  /* 1.9: Ångra-ruta */
+  #angraBar { position:fixed; left:50%; bottom:74px; transform:translateX(-50%); z-index:25; display:flex; align-items:center; gap:12px; background:var(--svart); color:#fff;
+              padding:8px 8px 8px 14px; border-radius:12px; font-size:.86rem; font-weight:600; box-shadow:0 6px 20px rgba(0,0,0,.3); border-left:3px solid var(--gul); max-width:92vw; }
+  #angraBar button { border:none; background:var(--gul); color:var(--svart); font-weight:800; border-radius:8px; padding:7px 12px; font-size:.85rem; }
 </style>
 </head>
 <body class="utloggad anstalld">
@@ -501,6 +539,10 @@
       </div>
       <div class="valRubrik"><label>Skede / ÄTA</label><span class="valVerktyg adminBara" id="postVerktyg"></span></div>
       <div class="flikar" id="avserVal"></div>
+      <div id="franRad">
+        <div class="valRubrik"><label>Frånvaro</label><span class="valVerktyg" id="franVerktyg"></span></div>
+        <div class="flikar" id="franVal"></div>
+      </div>
       <div class="nyVal dold" id="nyPostRuta">
         <input type="text" id="dNyKod" placeholder="ÄTA 050" aria-label="Kod">
         <input type="text" id="dNyText" placeholder="Namn (krävs för ÄTA)" aria-label="Namn">
@@ -548,7 +590,9 @@
         <button class="chip på" data-p="denna">Denna vecka</button>
         <button class="chip" data-p="forra">Förra veckan</button>
         <button class="chip" data-p="tva">Senaste 2 veckorna</button>
+        <button class="chip" data-p="forra2">Förra 2 veckorna</button>
         <button class="chip" data-p="manad">Denna månad</button>
+        <button class="chip" data-p="forraManad">Förra månaden</button>
       </div>
       <div class="rad2d">
         <div><label for="rFran">Från</label><input type="date" id="rFran"></div>
@@ -605,7 +649,7 @@
     <div class="kort">
       <h2>Konto</h2>
       <p id="kontoInfo" style="margin:0 0 8px;font-size:.9rem"></p>
-      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.7</p>
+      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.9</p>
       <div class="knappar">
         <button class="knapp grå" id="bytLosen">Byt lösenord</button>
         <button class="knapp grå" id="loggaUt">Logga ut</button>
@@ -660,6 +704,22 @@
       </div>
       <button class="knapp ljus" id="nyPost" style="width:100%;margin-top:4px">+ Lägg till i listan</button>
       <p class="tips">I rapporten visas t.ex. "ÄTA 036 – kabel under byggväg för belysning". Byter du namn på en post följer redan inlagda timmar med.</p>
+    </div>
+
+    <div class="kort adminBara" id="franKort">
+      <h2>Frånvaro <small>typer och vem som har vilka – räknas inte in i projekt och ÄTA</small></h2>
+      <div id="franLista"></div>
+      <div class="ftgReg ny">
+        <input type="text" id="nyFran" placeholder="Ny typ, t.ex. Föräldraledig" aria-label="Ny frånvarotyp">
+        <button class="knapp ljus" id="nyFranOk" type="button">+ Lägg till</button>
+      </div>
+      <label for="normalDag">Normal arbetsdag i timmar (används av knappen "Hela dagen")</label>
+      <input type="number" id="normalDag" min="1" max="24" step="0.5" inputmode="decimal" style="max-width:120px">
+      <label for="veckoTim">Ordinarie arbetstid per vecka i timmar (tid över detta markeras som mertid/övertid)</label>
+      <input type="number" id="veckoTim" min="1" max="80" step="0.5" inputmode="decimal" style="max-width:120px">
+      <label style="margin-top:12px">Vem har vilken frånvaro <small>tryck för att slå på/av per person</small></label>
+      <div id="franPerAnv"></div>
+      <p class="tips">Döp gärna typerna så att lönen blir rätt, t.ex. "Semester (betald)" och "Ledig (obetald)". Nya typer får alla som har samtliga typer påslagna; övriga slår du på här. Tar du bort en typ finns redan inlagd frånvaro kvar i rapporterna.</p>
     </div>
 
     <div class="kort">
@@ -841,10 +901,27 @@ function migreraInst(i) {
   if (i.foretag === undefined) i.foretag = "";
   if (!Array.isArray(i.foretagen)) i.foretagen = [];
   i.foretagen = [...new Set(i.foretagen.concat([i.foretag], i.projekten.map(p => p.foretag)).map(x => (x || "").trim()).filter(Boolean))];
+  // 1.8: frånvarotyper och normal arbetsdag
+  if (!i.franvaro || !Array.isArray(i.franvaro.typer)) i.franvaro = { typer: ["Sjuk", "VAB", "Semester", "Ledig"], normalDag: (i.franvaro && i.franvaro.normalDag) || 8 };
+  if (!(Number(i.franvaro.normalDag) > 0)) i.franvaro.normalDag = 8;
+  if (!(Number(i.veckoTim) > 0)) i.veckoTim = 40;   // 1.9: ordinarie arbetstid per vecka
   return i;
 }
 const forstaProjekt = () => inst.projekten[0].id;
-const projekt = id => inst.projekten.find(p => p.id === id) || null;
+// 1.8: Frånvaro är ett fast "projekt" som inte ligger i projektlistan
+const FRAN = "__franvaro";
+const franTyper = () => ((inst.franvaro && inst.franvaro.typer) || []).map(t => (t || "").trim()).filter(Boolean);
+const normalDag = () => Number(inst.franvaro && inst.franvaro.normalDag) || 8;
+// Vilka frånvarotyper en person har (admin väljer per anställd; saknas valet har personen alla typer)
+function franTyperFor(uid) { const m = (inst.franvaro && inst.franvaro.perAnv) || {}; return Array.isArray(m[uid]) ? franTyper().filter(t => m[uid].includes(t)) : franTyper(); }
+function franProjekt() { return { id: FRAN, nr: "", namn: "Frånvaro", foretag: "", franvaro: true, poster: franTyper().map(t => ({ id: "f_" + t, kod: t, text: "" })) }; }
+const arFranRad = r => radProj(r) === FRAN;
+// 1.9: tid över ordinarie veckotid
+const veckoTim = () => Number(inst.veckoTim) || 40;
+const overTid = (tot, arb) => Math.max(0, Math.min(tot - veckoTim(), arb));
+const franIVecka = w => w.dagar.reduce((s, d) => s + d.rader.filter(r => r.pid === FRAN).reduce((a, r) => a + r.t, 0), 0);
+const otVecka = w => overTid(w.summa, w.summa - franIVecka(w));
+const projekt = id => id === FRAN ? franProjekt() : (inst.projekten.find(p => p.id === id) || null);
 const synligaProjekt = () => inst.projekten.filter(p => !p.borttagen);
 const projNamn = p => p ? ([p.nr, p.namn].map(x => (x || "").trim()).filter(Boolean).join(" ") || "Namnlöst projekt") : "Okänt projekt";
 const projKort = p => p ? ((p.nr || "").trim() || (p.namn || "").trim() || "?") : "?";
@@ -888,7 +965,7 @@ function foretagVal(nu, satt, etikett) {
   return box;
 }
 function aktivt() {
-  if (!projekt(aktivtProjekt) || projekt(aktivtProjekt).borttagen) aktivtProjekt = (synligaProjekt()[0] || inst.projekten[0]).id;
+  if (aktivtProjekt === FRAN || !projekt(aktivtProjekt) || projekt(aktivtProjekt).borttagen) aktivtProjekt = (synligaProjekt()[0] || inst.projekten[0]).id;
   return projekt(aktivtProjekt);
 }
 // Dagens val (projekt + skede/ÄTA): valt för dagen, annars dagens sista rad,
@@ -907,7 +984,7 @@ const forstaPost = pid => { const p = projekt(pid); return p && p.poster[0] ? po
 const dagProjektId = iso => dagVal(iso).p;
 // Timmar för ett visst val en viss dag
 const valRad = (d, v) => d && d.rader.find(r => radProj(r) === v.p && (r.avser || "") === v.a);
-function sattAktivt(id) { aktivtProjekt = id; try { localStorage.setItem("tid_projekt_" + minId, id); } catch (e) {} }
+function sattAktivt(id) { if (id === FRAN) return; aktivtProjekt = id; try { localStorage.setItem("tid_projekt_" + minId, id); } catch (e) {} }
 // Rubriken: det aktiva projektet
 function projektNamn() { return projNamn(aktivt()); }
 function personNamn(uid) {
@@ -931,6 +1008,16 @@ function allaDagar(karta) {
 // =====================================================
 function status(t) { $("sparStatus").textContent = t; }
 function visaBanner(t) { const b = $("banner"); b.textContent = t; b.style.display = t ? "block" : "none"; }
+// 1.9: ruta med Ångra-knapp (6 sekunder)
+function angra(text, fn) {
+  let el = $("angraBar"); if (el) el.remove();
+  el = document.createElement("div"); el.id = "angraBar";
+  const s = document.createElement("span"); s.textContent = text;
+  const b = document.createElement("button"); b.type = "button"; b.textContent = "Ångra";
+  b.onclick = () => { clearTimeout(angra.t); el.remove(); fn(); };
+  el.append(s, b); document.body.append(el);
+  clearTimeout(angra.t); angra.t = setTimeout(() => el.remove(), 6000);
+}
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("syns"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("syns"), 2600); }
 const vanta = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
 
@@ -1232,17 +1319,39 @@ function ritaDag() {
   if (!visadId) return;
   const vid = veckaId(aktuell), las = !kanAndra(vid);
   $("dagInfo").innerHTML = esc(dagRubrik(aktuell));
-  const val = dagVal(aktuell), akt = projekt(val.p);
-  aktivtProjekt = akt.id;
+  const val = dagVal(aktuell), akt = projekt(val.p), arFran = !!akt.franvaro;
+  if (!arFran) aktivtProjekt = akt.id;
+  const sk = arFran ? aktivt() : akt;   // 1.8: vid frånvaro visas skedena för senaste arbetsprojekt
   // Timmar som redan finns på dagen – används för att halvmarkera (randigt) val som är med men inte valda
   const dagRader = (dagFor(aktuell) || { rader: [] }).rader.filter(r => tolkaTim(r.t) > 0);
   const timProj = id => dagRader.filter(r => radProj(r) === id).reduce((a, r) => a + tolkaTim(r.t), 0);
-  const timPost = et => dagRader.filter(r => radProj(r) === akt.id && (r.avser || "") === et).reduce((a, r) => a + tolkaTim(r.t), 0);
+  const timPost = et => dagRader.filter(r => radProj(r) === sk.id && (r.avser || "") === et).reduce((a, r) => a + tolkaTim(r.t), 0);
   const timText = (c, t) => { if (t > 0) { const s = document.createElement("span"); s.className = "chipTim"; s.textContent = fmt(t) + " h"; c.append(s); } };
   const valj = (p, a) => {
     const d = dag(); d.p = p; d.a = a; sattAktivt(p);
     if (harRader(d)) sparaVecka(vid);
     ritaDag();
+  };
+  // 1.9: tryck igen på valt skede/ÄTA/frånvaro = släck det. Har det timmar: bekräfta, ta bort, erbjud Ångra.
+  const slack = (p, a, c, tillArbete) => {
+    const d = dag(), traff = d.rader.filter(x => radProj(x) === p && (x.avser || "") === a);
+    const tim = traff.reduce((s, x) => s + tolkaTim(x.t), 0), harNot = traff.some(x => (x.not || "").trim());
+    if ((tim > 0 || harNot) && c.dataset.saker !== "1") {
+      const orig = c.firstChild.textContent; c.dataset.saker = "1"; c.classList.add("saker"); c.firstChild.textContent = "Ta bort " + (tim > 0 ? fmt(tim) + " h" : "noteringen") + "? Tryck igen";
+      setTimeout(() => { if (c.isConnected && c.dataset.saker === "1") { delete c.dataset.saker; c.classList.remove("saker"); c.firstChild.textContent = orig; } }, 3500);
+      return;
+    }
+    const iso = aktuell, kopia = JSON.parse(JSON.stringify(d)), namn = (a || "").split(" – ")[0];
+    d.rader = d.rader.filter(x => !traff.includes(x));
+    const r0 = tillArbete ? d.rader.find(x => !arFranRad(x)) : null;
+    if (tillArbete) { d.p = r0 ? radProj(r0) : sk.id; d.a = r0 ? (r0.avser || "") : forstaPost(sk.id); }
+    else { const r1 = d.rader.find(x => tolkaTim(x.t) > 0 && !arFranRad(x)) || d.rader.find(x => tolkaTim(x.t) > 0);   // dagens andra val, annars inget
+      if (r1) { d.p = radProj(r1); d.a = r1.avser || ""; } else { d.p = p; d.a = ""; } }
+    sparaVecka(vid); ritaDag();
+    if (tim > 0 || harNot) angra(namn + (tim > 0 ? " " + fmt(tim) + " h" : "") + " borttaget · " + kortDag(iso), () => {
+      const v = vecka(veckaId(iso)); v.dagar[iso] = kopia; sparaVecka(veckaId(iso)); aktuell = iso; ritaDag(); toast("Återställt");
+    });
+    else toast(namn + " är bortvalt");
   };
   // ---- Projekt ----
   const pv = $("projektVal"); pv.innerHTML = ""; pv.classList.toggle("redigera", redigeraProjChips);
@@ -1265,11 +1374,11 @@ function ritaDag() {
   ritaVerktyg("projVerktyg", redigeraProjChips, () => { redigeraProjChips = !redigeraProjChips; ritaDag(); }, () => { $("nyProjRuta").classList.toggle("dold"); if (!$("nyProjRuta").classList.contains("dold")) $("dNyProjNr").focus(); });
   // ---- Skede / ÄTA för valt projekt ----
   const av = $("avserVal"); av.innerHTML = ""; av.classList.toggle("redigera", redigeraPostChips);
-  const lista = akt.poster.filter(p => (p.kod || "").trim());
+  const lista = sk.poster.filter(p => (p.kod || "").trim());
   lista.forEach(p => {
     const et = postEtikett(p);
     const c = document.createElement("button"); const tt = timPost(et);
-    c.className = "chip" + (et === val.a ? " på" : tt > 0 ? " delvis" : "");
+    c.className = "chip" + (!arFran && et === val.a ? " på" : tt > 0 ? " delvis" : "");
     c.textContent = p.kod.trim(); c.title = et; c.disabled = las && !redigeraPostChips;
     if ((p.text || "").trim()) { const n = document.createElement("small"); n.className = "chipNamn"; n.textContent = p.text.trim(); c.append(n); }
     else if (arAta(p.kod) && arAdmin) { const n = document.createElement("small"); n.className = "chipNamn saknas"; n.textContent = "namn saknas"; c.append(n); }
@@ -1278,21 +1387,47 @@ function ritaDag() {
       const x = document.createElement("span"); x.className = "x"; x.textContent = "×"; c.append(x);
       c.onclick = () => {
         if (c.dataset.saker !== "1") { c.dataset.saker = "1"; c.firstChild.textContent = "Ta bort " + p.kod.trim() + "?"; return; }
-        akt.poster = akt.poster.filter(x => x !== p);
+        sk.poster = sk.poster.filter(x => x !== p);
         const d = dagFor(aktuell);
-        if (d && d.a === et && !valRad(d, { p: akt.id, a: et })) d.a = forstaPost(akt.id);
+        if (d && d.a === et && !valRad(d, { p: sk.id, a: et })) d.a = forstaPost(sk.id);
         sparaInst(); ritaDag(); toast(p.kod.trim() + " är borttaget ur listan – inlagda timmar finns kvar");
       };
-    } else c.onclick = () => valj(akt.id, et);
+    } else c.onclick = () => { if (!arFran && et === val.a) slack(sk.id, et, c, false); else valj(sk.id, et); };
+    if (!arFran && et === val.a && !redigeraPostChips) c.title = "Tryck igen för att släcka";
     av.append(c);
   });
   // Ett val som inte längre finns i listan (t.ex. borttaget) visas ändå
-  if (val.a && !lista.some(p => postEtikett(p) === val.a)) {
+  if (!arFran && val.a && !lista.some(p => postEtikett(p) === val.a)) {
     const c = document.createElement("button"); c.className = "chip på"; c.textContent = val.a; c.disabled = true; av.append(c);
   }
   if (!lista.length) av.innerHTML = '<p class="tips" style="margin:0">' + (arAdmin ? "Listan är tom – tryck + för att lägga till skeden och ÄTA." : "Listan är tom – be administratören lägga till skeden och ÄTA.") + "</p>";
   ritaVerktyg("postVerktyg", redigeraPostChips, () => { redigeraPostChips = !redigeraPostChips; ritaDag(); }, () => { $("nyPostRuta").classList.toggle("dold"); if (!$("nyPostRuta").classList.contains("dold")) $("dNyKod").focus(); });
-  $("valTips").textContent = las ? "Veckan är inskickad och låst." :
+  // ---- 1.8: Frånvaro ----
+  const fv = $("franVal"); fv.innerHTML = "";
+  const tillatna = franTyperFor(visadId), medTim = dagRader.filter(arFranRad).map(r => r.avser || "");
+  const visaTyper = franTyper().filter(t => tillatna.includes(t) || medTim.includes(t));
+  visaTyper.forEach(t => {
+    const c = document.createElement("button"), tf = dagRader.filter(r => arFranRad(r) && (r.avser || "") === t).reduce((a, r) => a + tolkaTim(r.t), 0);
+    c.className = "chip fran" + (arFran && val.a === t ? " på" : tf > 0 ? " delvis" : ""); c.textContent = t; c.disabled = las;
+    timText(c, tf);
+    c.onclick = () => {
+      if (arFran && val.a === t) { slack(FRAN, t, c, true); return; }   // 1.9: bekräfta + Ångra
+      valj(FRAN, t);
+    };
+    c.title = arFran && val.a === t ? "Tryck igen för att välja bort" : t; fv.append(c);
+  });
+  if (!visaTyper.length) fv.innerHTML = '<p class="tips" style="margin:0">Inga frånvarotyper – administratören väljer dem under Inställningar.</p>';
+  const fvv = $("franVerktyg"); fvv.innerHTML = "";
+  const d0 = dagFor(aktuell), egen0 = valRad(d0, val), annat0 = dagSumma(d0) - (egen0 ? tolkaTim(egen0.t) : 0);
+  if (arFran && !las && annat0 < normalDag()) {   // bara när det finns timmar kvar att fylla
+    const annat = annat0, timmar = normalDag() - annat;
+    const b = document.createElement("button"); b.className = "pa";
+    b.textContent = (annat > 0 ? "Resten av dagen" : "Hela dagen") + " (" + fmt(timmar) + " h)";
+    b.onclick = () => { skrivTimmar(aktuell, String(timmar)); ritaDag(); toast(val.a + " " + fmt(timmar) + " h · " + kortDag(aktuell)); };
+    fvv.append(b);
+  }
+  if (!las && !val.a && !arFran) { $("valTips").textContent = "Inget skede eller ÄTA är valt för " + kortDag(aktuell) + ". Tryck på ett för att rapportera timmar."; }
+  else $("valTips").textContent = las ? "Veckan är inskickad och låst." : arFran ? "Frånvaro: " + val.a + ". " + (annat0 < normalDag() ? "Tryck på \"" + (annat0 > 0 ? "Resten av dagen" : "Hela dagen") + "\" eller skriv timmarna i dagens ruta." : "Dagen har redan " + fmt(annat0) + " h – skriv i dagens ruta hur många timmar som var frånvaro.") + " Tryck på " + val.a + " igen för att välja bort. Frånvaro räknas inte in i projektens timmar men syns i Tot:." :
     "Varje dags ruta visar timmarna för dagens valda skede/ÄTA (markerat under rutan). Nu valt: " + (val.a ? aktuellEtikett(val.p, val.a) : "–") + " i " + projNamn(akt) + ". Tryck på en dags ruta och skriv – byt skede till höger för att dela upp dagen. Raden Tot: visar hela dagen.";
   ritaNotering(las);
   ritaFordelning(las);
@@ -1306,7 +1441,7 @@ function ritaNotering(las) {
   const t = $("dagNot");
   if (document.activeElement !== t) t.value = r ? (r.not || "") : "";
   t.disabled = las || !val.a;
-  t.placeholder = arAta(val.a) ? "Beskriv ÄTA-arbetet, t.ex. schakt för dagvatten vid hus B, 12 m" : "Vad gjordes? T.ex. fyllning mot grundmur hus A";
+  t.placeholder = val.p === FRAN ? "Valfri kommentar, t.ex. sjukanmäld till arbetsledaren 06:30" : arAta(val.a) ? "Beskriv ÄTA-arbetet, t.ex. schakt för dagvatten vid hus B, 12 m" : "Vad gjordes? T.ex. fyllning mot grundmur hus A";
   notVarning();
 }
 function notVarning() {
@@ -1414,8 +1549,20 @@ function fyllDagKol(iso, inp, ford) {
   const valdDag = iso === aktuell, vr = valRad(d, v), vt = vr ? tolkaTim(vr.t) : 0;
   if (inp && !redigerar) { inp.value = vt ? fmt(vt) : ""; inp.placeholder = valdDag ? "0" : "–"; }
   if (kol) kol.classList.toggle("har", vt > 0);
+  if (kol) kol.classList.toggle("fran", !!(vr && vt > 0 && arFranRad(vr)));   // 1.8
+  // 1.9: annat projekt än det valda -> blek ruta med projektet under
+  if (kol) {
+    const valP = dagVal(aktuell).p, annat = !valdDag && vt > 0 && radProj(vr) !== valP;
+    kol.classList.toggle("annat", annat);
+    let ae = kol.querySelector(".annatEt");
+    if (annat) {
+      if (!ae) { ae = document.createElement("div"); ae.className = "annatEt"; kol.insertBefore(ae, ford); }
+      ae.textContent = projKort(projekt(radProj(vr))); ae.title = projNamn(projekt(radProj(vr)));
+    } else if (ae) ae.remove();
+  }
   const tc = document.querySelector('#dagRemsa .dagTot[data-iso="' + iso + '"]');
-  if (tc) { tc.textContent = s ? fmt(s) : "–"; tc.classList.toggle("har", s > 0); tc.classList.toggle("vald", valdDag); }
+  if (tc) { tc.textContent = s ? fmt(s) : "–"; tc.classList.toggle("har", s > 0); tc.classList.toggle("vald", valdDag);
+    tc.classList.toggle("fran", s > 0 && d.rader.every(x => !tolkaTim(x.t) || arFranRad(x))); }
   if (kol) {
     let et = kol.querySelector(".valEt");
     if (valdDag) {
@@ -1432,7 +1579,7 @@ function fordRad(iso, d, r, v) {
   const e = document.createElement("button"); e.type = "button";
   // 1.7: markera dagens val – på den valda dagen och på dagar med flera skeden/ÄTA
   const vald = (iso === aktuell || d.rader.filter(x => tolkaTim(x.t) > 0).length > 1) && radProj(r) === v.p && (r.avser || "") === v.a;
-  e.className = "fd" + (vald ? " vald" : "");
+  e.className = "fd" + (vald ? " vald" : "") + (arFranRad(r) ? " fran" : "");
   e.innerHTML = "<b>" + fmt(tolkaTim(r.t)) + "</b><small>" + esc((r.avser || "–").split(" – ")[0]) + "</small>";
   e.title = fmt(tolkaTim(r.t)) + " h " + (r.avser || "");
   e.onclick = () => { aktuell = iso; d.p = radProj(r); d.a = r.avser || ""; sattAktivt(d.p); ritaDag(); };
@@ -1442,6 +1589,7 @@ function fordRad(iso, d, r, v) {
 // 1.6: etiketten till vänster om rutorna = det som är valt
 function remsaVadHtml() { return "Tim"; }   // 1.7: varje dag har sitt eget val
 function redigeraKol(iso, inp, ford, pa) {
+  if (pa && !dagVal(iso).a) { inp.blur(); toast("Välj ett skede eller en ÄTA först"); return; }   // 1.9
   const kol = inp.parentNode; kol.classList.toggle("redigerar", pa);
   const v = dagVal(iso), r = valRad(dagFor(iso), v), kod = (v.a || "").split(" – ")[0];
   const et = $("remsaVad");
@@ -1463,6 +1611,7 @@ function skrivTimmar(iso, varde) {
   if (!kanAndra(vid)) return;
   const v = vecka(vid), d = v.dagar[iso] || (v.dagar[iso] = { datum: iso, rader: [] });
   const val = dagVal(iso);
+  if (!val.a) { toast("Välj ett skede eller en ÄTA först"); return; }   // 1.9: aldrig timmar utan skede
   d.p = val.p; d.a = val.a;
   let r = valRad(d, val);
   const t = String(varde || "").trim();
@@ -1479,8 +1628,11 @@ function ritaSummor() {
     if (d) d.rader.forEach(r => { const t = tolkaTim(r.t); if (t) perProj[radProj(r)] = (perProj[radProj(r)] || 0) + t; });
   }
   $("veckaSumma").textContent = fmt(tot) + " h";
-  $("veckaProj").innerHTML = inst.projekten.length > 1 && Object.keys(perProj).length
-    ? inst.projekten.filter(p => perProj[p.id]).map(p => "<div><span>" + esc(projNamn(p)) + "</span><span>" + fmt(perProj[p.id]) + " h</span></div>").join("") : "";
+  $("veckaProj").innerHTML = (inst.projekten.length > 1 || perProj[FRAN]) && Object.keys(perProj).length
+    ? inst.projekten.filter(p => perProj[p.id]).concat(perProj[FRAN] ? [projekt(FRAN)] : []).map(p => "<div><span>" + esc(projNamn(p)) + "</span><span>" + fmt(perProj[p.id]) + " h</span></div>").join("") : "";
+  const otD = overTid(tot, tot - (perProj[FRAN] || 0));   // 1.9
+  if (otD > 0) $("veckaProj").innerHTML += '<div class="otRad"><span>Över ' + fmt(veckoTim()) + ' h – mertid/övertid</span><span>+' + fmt(otD) + ' h</span></div>';
+  $("veckaSumma").classList.toggle("ot", otD > 0);
   ritaInskick(vid, tot);
 }
 // Lägg till projekt / skede direkt i dagvyn (administratören)
@@ -1495,7 +1647,7 @@ function dagNyttProj() {
 function dagNyPost() {
   const kod = $("dNyKod").value.trim(); if (!kod) { $("dNyKod").focus(); return; }
   if (arAta(kod) && !$("dNyText").value.trim()) { toast("Skriv vad ÄTA:n heter – namnet används som fakturaunderlag"); $("dNyText").focus(); return; }
-  const akt = projekt(dagVal(aktuell).p);
+  let akt = projekt(dagVal(aktuell).p); if (akt.franvaro) akt = aktivt();   // 1.8: aldrig in i frånvarolistan
   const post = { id: nyId(), kod, text: $("dNyText").value.trim() };
   akt.poster.push(post); $("dNyKod").value = ""; $("dNyText").value = ""; $("nyPostRuta").classList.add("dold");
   const d = dag(); d.p = akt.id; d.a = postEtikett(post);
@@ -1576,14 +1728,17 @@ function projIPeriod(kartor, fran, till) {
   return ut;
 }
 // "3847 · Skede 5" när rapporten har flera projekt, annars bara "Skede 5"
-const etikett = (r, flera) => { const a = aktuellEtikett(radProj(r), r.avser) || "(ej angivet)"; return flera ? projKort(projekt(radProj(r))) + " · " + a : a; };
+const etikett = (r, flera) => { const a = aktuellEtikett(radProj(r), r.avser) || "(ej angivet)"; if (arFranRad(r)) return "Frånvaro · " + a; return flera ? projKort(projekt(radProj(r))) + " · " + a : a; };
+const utanFran = set => new Set([...set].filter(id => id !== FRAN));   // 1.8
 function rapportProjNamn(set) {
+  set = utanFran(set);
   if (rProj.size) { const n = [...rProj].map(id => projNamn(projekt(id))); return n.length <= 2 ? n.join(" + ") : n.length + " projekt"; }
   if (set.size === 1) return projNamn(projekt([...set][0]));
   if (set.size === 0 && inst.projekten.length === 1) return projNamn(inst.projekten[0]);
   return "Alla projekt";
 }
 function rapportForetag(set) {
+  set = utanFran(set);
   if (rProj.size) return unika([...rProj].map(id => (projekt(id) || {}).foretag)).join(", ");
   const ids = set.size ? [...set] : synligaProjekt().map(p => p.id);
   return unika(ids.map(id => (projekt(id) || {}).foretag)).join(", ");
@@ -1624,8 +1779,14 @@ function veckoTabell(w, medNot) {
   return { k: "tabell", kol: vKol, huvud: ["Dag", "Timmar", "Avser"], grupper: w.dagar.map(d => d.rader.map(r => [kortDag(d.iso), fmt(r.t), r.avser])), fot: ["Summa", fmt(w.summa), ""], txt };
 }
 // Timmar per projekt (för tabellen "Per projekt")
+function projRadText(veckorL) {   // 1.9
+  const m = new Map(); veckorL.forEach(w => w.dagar.forEach(d => d.rader.forEach(r => m.set(r.pid, (m.get(r.pid) || 0) + r.t))));
+  const delar = [...m].filter(([p, t]) => t > 0 && p !== FRAN).sort((a, b) => b[1] - a[1]).map(([p, t]) => projNamn(projekt(p)) + " " + fmt(t) + " h");
+  if (m.get(FRAN) > 0) delar.push("Frånvaro " + fmt(m.get(FRAN)) + " h");
+  return delar.length ? "Projekt: " + delar.join(" · ") : "";
+}
 function projLista(veckorL) {
-  const ut = []; veckorL.forEach(w => w.dagar.forEach(d => d.rader.forEach(r => ut.push({ kolumn: w.vid, avser: projNamn(projekt(r.pid)), t: r.t }))));
+  const ut = []; veckorL.forEach(w => w.dagar.forEach(d => d.rader.forEach(r => { if (r.pid !== FRAN) ut.push({ kolumn: w.vid, avser: projNamn(projekt(r.pid)), t: r.t }); })));
   return ut;
 }
 function sammanstTabell(sam, kolumner, rubriker, total, forsta) {
@@ -1651,7 +1812,7 @@ const filnamn = (namn, nr, proj) => ("Tidrapport" + (proj ? "_" + proj : "") + (
 
 // En persons rapport
 function rapportEn(uid, karta, fran, till) {
-  const set = projIPeriod([karta], fran, till), flera = set.size > 1;
+  const set = projIPeriod([karta], fran, till), flera = utanFran(set).size > 1;
   const P = personRapport(karta, fran, till, flera), namn = personNamn(uid), proj = rapportProjNamn(set);
   const nr = P.veckor.map(w => w.vecka);
   const R = rubrikDelar(veckoText(nr), [rapportForetag(set), namn, P.veckor.length ? datumIntervall(P.veckor[0].fran, P.veckor[P.veckor.length - 1].till) : ""], P.veckor.length ? P.veckor[P.veckor.length - 1].fran.slice(0, 4) : "", proj);
@@ -1660,25 +1821,36 @@ function rapportEn(uid, karta, fran, till) {
   const medNot = harNoteringar(P.veckor);
   R.delar = [];
   if (!P.veckor.length) R.delar.push({ k: "rad", text: "Inga timmar under perioden." });
+  else { const pt = projRadText(P.veckor); if (pt) R.delar.push({ k: "rad", proj: true, text: pt }); }   // 1.9
   P.veckor.forEach(w => {
-    R.delar.push({ k: "list", text: veckaRubrik(w), hoger: fmt(w.summa) + " timmar", txtExtra: w.status === "inskickad" ? " (inskickad)" : " (ej inskickad)" });
+    const otW = otVecka(w);
+    R.delar.push({ k: "list", text: veckaRubrik(w), hoger: fmt(w.summa) + " timmar" + (otW ? " · +" + fmt(otW) + " över " + fmt(veckoTim()) : ""), txtExtra: (w.status === "inskickad" ? " (inskickad)" : " (ej inskickad)") + (otW ? " · " + fmt(otW) + " h över " + fmt(veckoTim()) + " h" : "") });
     R.delar.push(veckoTabell(w, medNot));
   });
-  const lista = []; P.veckor.forEach(w => w.dagar.forEach(d => d.rader.forEach(r => lista.push({ kolumn: w.vid, avser: r.avser, t: r.t }))));
+  const lista = [], fLista = []; P.veckor.forEach(w => w.dagar.forEach(d => d.rader.forEach(r => (r.pid === FRAN ? fLista : lista).push({ kolumn: w.vid, avser: r.pid === FRAN ? r.ra : r.avser, t: r.t }))));
   const sam = sammanstall(lista), ata = sam.filter(p => arAta(p.avser)).reduce((a, p) => a + p.tot, 0);
+  const samF = sammanstall(fLista), fTot = samF.reduce((a, p) => a + p.tot, 0), arbTot = P.total - fTot;   // 1.8
   const perProj = flera ? sammanstall(projLista(P.veckor)) : [];
   if (flera) {
-    R.delar.push({ k: "list", text: "Per projekt", hoger: fmt(P.total) + " timmar" });
-    R.delar.push(sammanstTabell(perProj, P.veckor.map(w => w.vid), P.veckor.map(w => "v." + w.vecka), P.total, "Projekt"));
+    R.delar.push({ k: "list", text: "Per projekt", hoger: fmt(arbTot) + " timmar" });
+    R.delar.push(sammanstTabell(perProj, P.veckor.map(w => w.vid), P.veckor.map(w => "v." + w.vecka), arbTot, "Projekt"));
   }
   if ($("medSammanst").checked && P.veckor.length) {
-    R.delar.push({ k: "list", text: "Sammanställning", hoger: fmt(P.total) + " timmar" });
-    R.delar.push(sammanstTabell(sam, P.veckor.map(w => w.vid), P.veckor.map(w => "v." + w.vecka), P.total));
+    if (sam.length) {
+      R.delar.push({ k: "list", text: "Sammanställning", hoger: fmt(arbTot) + " timmar" });
+      R.delar.push(sammanstTabell(sam, P.veckor.map(w => w.vid), P.veckor.map(w => "v." + w.vecka), arbTot));
+    }
+  }
+  if (samF.length) {   // 1.8: frånvaro för sig
+    R.delar.push({ k: "list", text: "Frånvaro", hoger: fmt(fTot) + " timmar" });
+    R.delar.push(sammanstTabell(samF, P.veckor.map(w => w.vid), P.veckor.map(w => "v." + w.vecka), fTot, "Frånvaro"));
   }
   if (P.veckor.length) {
-    R.delar.push({ k: "rad", text: (P.veckor.length > 1 ? "Totalt alla veckor: " : "Totalt: ") + fmt(P.total) + " timmar", fet: true });
-    if ($("medSammanst").checked && ata && ata !== P.total) R.delar.push({ k: "rad", text: "varav ÄTA " + fmt(ata) + " timmar · övrigt " + fmt(P.total - ata) + " timmar", gra: true });
+    R.delar.push({ k: "rad", text: (P.veckor.length > 1 ? "Totalt alla veckor: " : "Totalt: ") + fmt(P.total) + " timmar" + (fTot ? " (arbetad tid " + fmt(arbTot) + " · frånvaro " + fmt(fTot) + ")" : ""), fet: true });
+    if ($("medSammanst").checked && ata && ata !== arbTot) R.delar.push({ k: "rad", text: "varav ÄTA " + fmt(ata) + " timmar · övrigt arbete " + fmt(arbTot - ata) + " timmar", gra: true });
   }
+  const otL = P.veckor.map(w => [w, otVecka(w)]).filter(([, o]) => o > 0), otTot = otL.reduce((a, [, o]) => a + o, 0);   // 1.9
+  if (otTot) R.delar.push({ k: "rad", text: "Över " + fmt(veckoTim()) + " h/vecka (mertid/övertid): " + fmt(otTot) + " timmar – " + otL.map(([w, o]) => "v." + w.vecka + " " + fmt(o) + " h").join(" · "), fet: true });
   // Tabell för Excel/CSV
   R.tabell = [["Vecka", "Datum", "Dag", "Timmar", "Projekt", "Avser", "Notering"]];
   P.veckor.forEach(w => w.dagar.forEach(d => d.rader.forEach(r => R.tabell.push([w.vecka, d.iso, kortDag(d.iso).split(" ")[0], fmt(r.t), projNamn(projekt(r.pid)), r.ra, r.not]))));
@@ -1689,7 +1861,12 @@ function rapportEn(uid, karta, fran, till) {
   if ($("medSammanst").checked && P.veckor.length) {
     R.tabell.push([], ["Sammanställning"], ["Avser", ...P.veckor.map(w => "v." + w.vecka), "Totalt"]);
     sam.forEach(p => R.tabell.push([p.avser, ...P.veckor.map(w => fmt(p.per[w.vid] || 0)), fmt(p.tot)]));
-    R.tabell.push(["Summa", ...P.veckor.map(w => fmt(w.summa)), fmt(P.total)]);
+    R.tabell.push([fTot ? "Summa inkl. frånvaro" : "Summa", ...P.veckor.map(w => fmt(w.summa)), fmt(P.total)]);
+  }
+  if (otTot) R.tabell.push([], ["Över " + fmt(veckoTim()) + " h/vecka"], ["Vecka", "Timmar"], ...otL.map(([w, o]) => ["v." + w.vecka, fmt(o)]));
+  if (samF.length) {
+    R.tabell.push([], ["Frånvaro"], ["Typ", ...P.veckor.map(w => "v." + w.vecka), "Totalt"]);
+    samF.forEach(p => R.tabell.push([p.avser, ...P.veckor.map(w => fmt(p.per[w.vid] || 0)), fmt(p.tot)]));
   }
   return R;
 }
@@ -1703,7 +1880,7 @@ function periodVeckor(fran, till) {
 // Samlad rapport för alla
 function rapportAlla(fran, till) {
   const vids = periodVeckor(fran, till), nr = vids.map(veckaNr);
-  const set = projIPeriod(Object.values(alla || {}), fran, till), flera = set.size > 1, proj = rapportProjNamn(set);
+  const set = projIPeriod(Object.values(alla || {}), fran, till), flera = utanFran(set).size > 1, proj = rapportProjNamn(set);
   const personer = sorteradeAnv().map(a => ({ a, P: personRapport((alla || {})[a.id] || {}, fran, till, flera), karta: (alla || {})[a.id] || {} }))
     .filter(x => x.a.aktiv !== false || x.P.total);
   const total = personer.reduce((s, x) => s + x.P.total, 0);
@@ -1724,8 +1901,12 @@ function rapportAlla(fran, till) {
   }) : [], [fmt(x.P.total)])]);
   R.delar = [];
   const allaVeckor = []; personer.forEach(x => x.P.veckor.forEach(w => allaVeckor.push(w)));
-  const lista = []; personer.forEach(x => x.P.veckor.forEach(w => w.dagar.forEach(d => d.rader.forEach(r => lista.push({ kolumn: w.vid, avser: r.avser, t: r.t })))));
+  const lista = [], fLista = [], fPers = []; personer.forEach(x => x.P.veckor.forEach(w => w.dagar.forEach(d => d.rader.forEach(r => {
+    if (r.pid === FRAN) { fLista.push({ kolumn: w.vid, avser: r.ra, t: r.t }); fPers.push({ kolumn: w.vid, avser: (x.a.namn || x.a.epost) + " · " + r.ra, t: r.t }); }
+    else lista.push({ kolumn: w.vid, avser: r.avser, t: r.t });
+  }))));
   const sam = sammanstall(lista), ata = sam.filter(p => arAta(p.avser)).reduce((a, p) => a + p.tot, 0);
+  const samF = sammanstall(fLista), fTot = samF.reduce((a, p) => a + p.tot, 0), arbTot = total - fTot;   // 1.8
   // 1) Först: vem gjorde vad – varje persons timmar dag för dag
   const medDetalj = $("medDetalj").checked;
   const detaljNot = personer.some(x => harNoteringar(x.P.veckor));
@@ -1736,7 +1917,8 @@ function rapportAlla(fran, till) {
     medTim.forEach((x, i) => {
       const ej = x.P.veckor.filter(w => w.status !== "inskickad").length;
       R.delar.push({ k: "list", text: x.a.namn || x.a.epost, hoger: fmt(x.P.total) + " timmar", nySida: i > 0 && x.P.veckor.length > 1 });
-      x.P.veckor.forEach(w => { R.delar.push({ k: "h", text: veckaRubrik(w) + " · " + fmt(w.summa) + " timmar" + (w.status === "inskickad" ? " ✓ inskickad" : " (ej inskickad)") }); R.delar.push(veckoTabell(w, detaljNot)); });
+      { const pt = projRadText(x.P.veckor); if (pt) R.delar.push({ k: "rad", proj: true, text: pt }); }   // 1.9
+      x.P.veckor.forEach(w => { const o = otVecka(w); R.delar.push({ k: "h", text: veckaRubrik(w) + " · " + fmt(w.summa) + " timmar" + (o ? " (+" + fmt(o) + " över " + fmt(veckoTim()) + ")" : "") + (w.status === "inskickad" ? " ✓ inskickad" : " (ej inskickad)") }); R.delar.push(veckoTabell(w, detaljNot)); });
     });
   }
   // 2) Sedan: sammanställt
@@ -1748,28 +1930,45 @@ function rapportAlla(fran, till) {
     txt: personer.map(x => (x.a.namn || x.a.epost) + ": " + vids.map(vid => { const s = summaVecka(x, vid); return "v." + veckaNr(vid) + " " + (s ? fmt(s) + " h" : "–") + (inskickad(x, vid) ? " ✓" : s ? " (ej inskickad)" : ""); }).join(" · ") + " · totalt " + fmt(x.P.total) + " h")
   });
   if (saknas && visaV) R.delar.push({ k: "rad", text: "* = veckan är inte inskickad än", gra: true, baraPdf: true });
+  // 1.9: tid över ordinarie veckotid per person och vecka
+  const otLista = []; personer.forEach(x => x.P.veckor.forEach(w => { const o = otVecka(w); if (o > 0) otLista.push({ kolumn: w.vid, avser: x.a.namn || x.a.epost, t: o }); }));
+  const otSam = sammanstall(otLista), otTotA = otSam.reduce((a, p) => a + p.tot, 0);
+  if (otTotA) {
+    R.delar.push({ k: "list", text: "Över " + fmt(veckoTim()) + " h/vecka – mertid/övertid", hoger: fmt(otTotA) + " timmar" });
+    R.delar.push(sammanstTabell(otSam, vids, nr.map(n => "v." + n), otTotA, "Person"));
+    R.tabell_ot = otSam;
+  }
   // Vem har jobbat med vad: person × skede/ÄTA
-  const perPersAvser = []; medTim.forEach(x => x.P.veckor.forEach(w => w.dagar.forEach(d => d.rader.forEach(r => perPersAvser.push({ kolumn: w.vid, avser: (x.a.namn || x.a.epost) + " · " + r.avser, t: r.t })))));
+  const perPersAvser = []; medTim.forEach(x => x.P.veckor.forEach(w => w.dagar.forEach(d => d.rader.forEach(r => r.pid !== FRAN && perPersAvser.push({ kolumn: w.vid, avser: (x.a.namn || x.a.epost) + " · " + r.avser, t: r.t })))));
   const ppa = perPersAvser.length ? sammanstall(perPersAvser).sort((a, b) => 0) : [];
   if (ppa.length) {
     const ordn = medTim.map(x => x.a.namn || x.a.epost);
     ppa.sort((a, b) => ordn.indexOf(a.avser.split(" · ")[0]) - ordn.indexOf(b.avser.split(" · ")[0]) || a.avser.localeCompare(b.avser, "sv", { numeric: true }));
-    R.delar.push({ k: "list", text: "Per person och avser", hoger: fmt(total) + " timmar" });
-    R.delar.push(sammanstTabell(ppa, vids, nr.map(n => "v." + n), total, "Person · avser"));
+    R.delar.push({ k: "list", text: "Per person och avser", hoger: fmt(arbTot) + " timmar" });
+    R.delar.push(sammanstTabell(ppa, vids, nr.map(n => "v." + n), arbTot, "Person · avser"));
   }
   // Per projekt för alla
   const perProj = flera ? sammanstall(projLista(allaVeckor)) : [];
   if (flera) {
-    R.delar.push({ k: "list", text: "Per projekt", hoger: fmt(total) + " timmar" });
-    R.delar.push(sammanstTabell(perProj, vids, nr.map(n => "v." + n), total, "Projekt"));
+    R.delar.push({ k: "list", text: "Per projekt", hoger: fmt(arbTot) + " timmar" });
+    R.delar.push(sammanstTabell(perProj, vids, nr.map(n => "v." + n), arbTot, "Projekt"));
   }
   // Per avser för alla
   if ($("medSammanst").checked && total) {
-    R.delar.push({ k: "list", text: "Per ÄTA / skede", hoger: fmt(total) + " timmar" });
-    R.delar.push(sammanstTabell(sam, vids, nr.map(n => "v." + n), total));
+    R.delar.push({ k: "list", text: "Per ÄTA / skede", hoger: fmt(arbTot) + " timmar" });
+    R.delar.push(sammanstTabell(sam, vids, nr.map(n => "v." + n), arbTot));
   }
-  R.delar.push({ k: "rad", text: "Totalt alla: " + fmt(total) + " timmar", fet: true });
-  if ($("medSammanst").checked && ata && ata !== total) R.delar.push({ k: "rad", text: "varav ÄTA " + fmt(ata) + " timmar · övrigt " + fmt(total - ata) + " timmar", gra: true });
+  if (samF.length) {   // 1.8: frånvaro för sig, per typ och per person
+    const samFP = sammanstall(fPers), ordn = personer.map(x => x.a.namn || x.a.epost);
+    samFP.sort((a, b) => ordn.indexOf(a.avser.split(" · ")[0]) - ordn.indexOf(b.avser.split(" · ")[0]) || a.avser.localeCompare(b.avser, "sv"));
+    R.delar.push({ k: "list", text: "Frånvaro per typ", hoger: fmt(fTot) + " timmar" });
+    R.delar.push(sammanstTabell(samF, vids, nr.map(n => "v." + n), fTot, "Frånvaro"));
+    R.delar.push({ k: "list", text: "Frånvaro per person", hoger: fmt(fTot) + " timmar" });
+    R.delar.push(sammanstTabell(samFP, vids, nr.map(n => "v." + n), fTot, "Person · frånvaro"));
+    R.tabell_fran = { samF, samFP };
+  }
+  R.delar.push({ k: "rad", text: "Totalt alla: " + fmt(total) + " timmar" + (fTot ? " (arbetad tid " + fmt(arbTot) + " · frånvaro " + fmt(fTot) + ")" : ""), fet: true });
+  if ($("medSammanst").checked && ata && ata !== arbTot) R.delar.push({ k: "rad", text: "varav ÄTA " + fmt(ata) + " timmar · övrigt arbete " + fmt(arbTot - ata) + " timmar", gra: true });
   // Excel/CSV: en rad per person, dag och avser – lätt att filtrera och summera
   R.tabell = [["Person", "Vecka", "Datum", "Dag", "Timmar", "Projekt", "Avser", "Notering", "Status"]];
   personer.forEach(x => x.P.veckor.forEach(w => w.dagar.forEach(d => d.rader.forEach(r =>
@@ -1781,6 +1980,14 @@ function rapportAlla(fran, till) {
   if ($("medSammanst").checked && total) {
     R.tabell.push([], ["Sammanställning"], ["Avser", ...nr.map(n => "v." + n), "Totalt"]);
     sam.forEach(p => R.tabell.push([p.avser, ...vids.map(v => fmt(p.per[v] || 0)), fmt(p.tot)]));
+    if (R.tabell_fran) {
+      R.tabell.push([], ["Frånvaro per person"], ["Person · frånvaro", ...nr.map(n => "v." + n), "Totalt"]);
+      R.tabell_fran.samFP.forEach(p => R.tabell.push([p.avser, ...vids.map(v => fmt(p.per[v] || 0)), fmt(p.tot)]));
+    }
+    if (R.tabell_ot) {
+      R.tabell.push([], ["Över " + fmt(veckoTim()) + " h/vecka"], ["Person", ...nr.map(n => "v." + n), "Totalt"]);
+      R.tabell_ot.forEach(p => R.tabell.push([p.avser, ...vids.map(v => fmt(p.per[v] || 0)), fmt(p.tot)]));
+    }
     R.tabell.push([], ["Per person"], ["Person", ...nr.map(n => "v." + n), "Totalt"]);
     personer.forEach(x => R.tabell.push([x.a.namn || x.a.epost, ...vids.map(v => fmt(summaVecka(x, v))), fmt(x.P.total)]));
   }
@@ -1790,7 +1997,7 @@ function rapportAlla(fran, till) {
 function tillText(R) {
   const ut = [R.titel]; if (R.under) ut.push(R.under);
   R.delar.forEach(d => {
-    if (d.k === "list") ut.push("", d.text + (d.txtExtra || (["Sammanställning", "Per person", "Per projekt", "Per person och avser", "Per ÄTA / skede"].includes(d.text) ? "" : " – " + d.hoger)));
+    if (d.k === "list") ut.push("", d.text + (d.txtExtra || (["Sammanställning", "Per person", "Per projekt", "Per person och avser", "Per ÄTA / skede", "Frånvaro", "Frånvaro per typ", "Frånvaro per person", "Över " + fmt(veckoTim()) + " h/vecka – mertid/övertid"].includes(d.text) ? "" : " – " + d.hoger)));
     else if (d.k === "h") ut.push("", d.bilaga ? "────────────────────\n" + d.text + "\n────────────────────" : d.text);
     else if (d.k === "tabell") d.txt.forEach(l => ut.push(l));
     else if (d.k === "rad" && !d.baraPdf) ut.push((d.fet ? "\n" : "") + d.text);
@@ -1804,6 +2011,8 @@ const tillTsv = r => r.map(x => x.map(c => String(c ?? "").replace(/[\t\n]/g, " 
 // =====================================================
 //  PDF – samma svart-gula stil som dagböckerna
 // =====================================================
+// 1.9: bara emblemet (P-märket), uppe i vänstra hörnet på sida 2 och framåt
+const EMBLEM_PNG = "data:image/png;base64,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";
 // Puttes Invest AB:s logga (kompakt, för PDF-rubriken)
 const LOGGA_PNG = "data:image/png;base64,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";
 const PDF = { svart: [27, 37, 38], gul: [171, 138, 69], gulLjus: [242, 234, 219], gra: [128, 128, 128], rutnat: [187, 187, 187], X0: 51.02, X1: 544.25, topp: 40.5, botten: 785 };
@@ -1815,9 +2024,9 @@ function skapaPdf(R) {
   const font = (stil, st, f) => { doc.setFont("helvetica", stil); doc.setFontSize(st); doc.setTextColor(...(f || PDF.svart)); };
   const nySida = () => { doc.addPage(); y = PDF.topp; };
   // Loggan överst, centrerad
-  const lh = 58, lb = lh * 900 / 674;
+  const lh = 78, lb = lh * 900 / 674;   // 1.9: större (var 58)
   try { doc.addImage(LOGGA_PNG, "PNG", (W - lb) / 2, 24, lb, lh); } catch (e) {}
-  font("bold", 18); y = 108; doc.text(R.titel, W / 2, y, { align: "center", maxWidth: B });
+  font("bold", 18); y = 130; doc.text(R.titel, W / 2, y, { align: "center", maxWidth: B });
   if (R.under) { y += 16; font("normal", 10, PDF.gra); doc.text(R.under, W / 2, y, { align: "center" }); }
   doc.setDrawColor(...PDF.gul); doc.setLineWidth(2); doc.line(PDF.X0, y + 6, PDF.X1, y + 6);
   y += 20;
@@ -1887,6 +2096,11 @@ function skapaPdf(R) {
       if (y + 20 + RAD * 3 > PDF.botten || (y + hel > PDF.botten && hel < PDF.botten - PDF.topp)) nySida();
       font("bolditalic", 10.5); doc.text(d.text, PDF.X0 + 2, y + 10); y += 18;
     } else if (d.k === "tabell") tabell(d);
+    else if (d.k === "rad" && d.proj) {   // 1.9: vilka projekt personens timmar avser
+      font("bold", 11, PDF.svart); const rr = doc.splitTextToSize(d.text, B - 4);
+      if (y + rr.length * 15 + 8 > PDF.botten) nySida();
+      rr.forEach((t, i) => doc.text(t, PDF.X0 + 2, y + 5 + i * 15)); y += rr.length * 15 + 9;
+    }
     else if (d.k === "rad") {
       if (y + 16 > PDF.botten) nySida();
       font(d.fet ? "bold" : "normal", d.gra ? 9 : 10, d.gra ? PDF.gra : PDF.svart);
@@ -1896,6 +2110,7 @@ function skapaPdf(R) {
   const sidor = doc.getNumberOfPages();
   for (let s = 1; s <= sidor; s++) {
     doc.setPage(s);
+    if (s > 1) try { doc.addImage(EMBLEM_PNG, "PNG", PDF.X0, 9, 19, 21.6); } catch (e) {}   // 1.9
     doc.setDrawColor(...PDF.gul); doc.setLineWidth(1); doc.line(PDF.X0, 803, PDF.X1, 803);
     font("normal", 8, PDF.gra);
     doc.text(R.sidfot, PDF.X0, 813.5);
@@ -1913,6 +2128,8 @@ function sattPeriod(p) {
   let f, t;
   if (p === "denna") { f = m; t = plusDagar(m, 6); }
   else if (p === "forra") { f = plusDagar(m, -7); t = plusDagar(m, -1); }
+  else if (p === "forra2") { f = plusDagar(m, -14); t = plusDagar(m, -1); }   // 1.9: veckorna före förra veckan + förra veckan
+  else if (p === "forraManad") { const d = tillDatum(idag.slice(0, 8) + "01"); d.setDate(0); t = tillIso(d); f = t.slice(0, 8) + "01"; }   // 1.9
   else if (p === "manad") { f = idag.slice(0, 8) + "01"; const d = tillDatum(f); d.setMonth(d.getMonth() + 1); d.setDate(0); t = tillIso(d); }
   else { f = plusDagar(m, -7); t = plusDagar(m, 6); }
   $("rFran").value = f; $("rTill").value = t;
@@ -1920,6 +2137,11 @@ function sattPeriod(p) {
   ritaRapport();
 }
 document.querySelectorAll("#snabbPeriod .chip").forEach(c => c.onclick = () => sattPeriod(c.dataset.p));
+// 1.9: veckonummer och månad som hjälptext på knapparna
+(function () { const m = veckansMandag(idagIso()), v = d => veckaNr(veckaId(d)), man = d => MANADER[tillDatum(d).getMonth()];
+  const t = { denna: "v." + v(m), forra: "v." + v(plusDagar(m, -7)), tva: "v." + v(plusDagar(m, -7)) + "–" + v(m), forra2: "v." + v(plusDagar(m, -14)) + "–" + v(plusDagar(m, -7)),
+    manad: man(idagIso()), forraManad: (() => { const d = tillDatum(idagIso().slice(0, 8) + "01"); d.setDate(0); return MANADER[d.getMonth()]; })() };
+  document.querySelectorAll("#snabbPeriod .chip").forEach(c => { if (t[c.dataset.p]) c.title = t[c.dataset.p]; }); })();
 ["rFran", "rTill"].forEach(id => $(id).onchange = () => { document.querySelectorAll("#snabbPeriod .chip").forEach(c => c.classList.remove("på")); ritaRapport(); });
 $("medSammanst").onchange = ritaRapport;
 $("medDetalj").onchange = () => {
@@ -2011,7 +2233,7 @@ function ritaOversikt(R) {
   const persTot = (x, pid) => vids.reduce((a, vid) => a + veckaSum(x, vid, pid), 0);
   // Projekten med timmar i perioden, i samma ordning som i inställningarna
   const pids = new Set(); R.personer.forEach(x => x.P.veckor.forEach(w => w.dagar.forEach(d => d.rader.forEach(r => pids.add(r.pid)))));
-  const projLista = inst.projekten.filter(p => pids.has(p.id)).map(p => p.id).concat([...pids].filter(id => !projekt(id)));
+  const projLista = inst.projekten.filter(p => pids.has(p.id)).map(p => p.id).concat([...pids].filter(id => !projekt(id)), pids.has(FRAN) ? [FRAN] : []);
   const block = projLista.map(pid => ({ pid, rubrik: projNamn(projekt(pid)), under: (projekt(pid) || {}).foretag || "" }));
   if (block.length > 1) block.push({ pid: "alla", rubrik: "Totalt alla projekt", under: "alla timmar per person" });
   const statusBricka = (x, vid, vs) => vs ? '<span class="st ' + (inskickad(x, vid) ? "in" : "ej") + '">' + (inskickad(x, vid) ? "✓" : "ej") + "</span>" : "";
@@ -2021,7 +2243,7 @@ function ritaOversikt(R) {
     // Bara personer som har timmar i projektet (totalen visar alla som är med i rapporten)
     const pers = B.pid === "alla" ? R.personer : R.personer.filter(x => persTot(x, B.pid) > 0);
     const btot = pers.reduce((a, x) => a + persTot(x, B.pid), 0);
-    html += '<div class="ovProj' + (B.pid === "alla" ? " totalt" : "") + '"><div class="ovPRubrik"><div><b>' + esc(B.rubrik) + "</b>" + (B.under ? "<small>" + esc(B.under) + "</small>" : "") + "</div><span>" + fmt(btot) + " h</span></div>";
+    html += '<div class="ovProj' + (B.pid === "alla" ? " totalt" : B.pid === FRAN ? " fran" : "") + '"><div class="ovPRubrik"><div><b>' + esc(B.rubrik) + "</b>" + (B.under ? "<small>" + esc(B.under) + "</small>" : "") + "</div><span>" + fmt(btot) + " h</span></div>";
     if (dagVis) {
       vids.forEach((vid, vi) => {
         if (B.pid !== "alla" && !pers.some(x => veckaSum(x, vid, B.pid) > 0)) return;   // veckan saknar timmar i projektet
@@ -2039,9 +2261,10 @@ function ritaOversikt(R) {
           visa.forEach((iso, i) => {
             const rad = synlig.includes(iso) ? dagRader(x, iso, B.pid) : [], t = summa(rad); kolSum[i] += t;
             const nyck = B.pid + "|" + x.a.id + "|" + iso, flera = rad.length > 1;
-            html += t ? '<td><button class="ovCell' + (flera ? " flera" : "") + (ovValt === nyck ? " vald" : "") + '" data-k="' + esc(nyck) + '">' + fmt(t) + "</button></td>" : '<td><span class="ovTom">–</span></td>';
+            html += t ? '<td><button class="ovCell' + (flera ? " flera" : "") + (rad.every(x => x.pid === FRAN) ? " franCell" : "") + (ovValt === nyck ? " vald" : "") + '" data-k="' + esc(nyck) + '">' + fmt(t) + "</button></td>" : '<td><span class="ovTom">–</span></td>';
           });
-          html += '<td class="vs"><b>' + (vs ? fmt(vs) : "–") + "</b>" + statusBricka(x, vid, vs) + "</td></tr>";
+          const otO = (B.pid === "alla" || block.length === 1) ? overTid(veckaSum(x, vid, "alla"), veckaSum(x, vid, "alla") - veckaSum(x, vid, FRAN)) : 0;
+          html += '<td class="vs"><b>' + (vs ? fmt(vs) : "–") + "</b>" + statusBricka(x, vid, vs) + (otO ? '<span class="otBricka" title="Över ' + fmt(veckoTim()) + ' h">+' + fmt(otO) + "</span>" : "") + "</td></tr>";
           // Detaljrad under personen när en av hens rutor i den här tabellen är vald
           const [vp, vu, vi2] = (ovValt || "").split("|");
           if (vp === B.pid && vu === x.a.id && dagar.includes(vi2)) {
@@ -2088,7 +2311,7 @@ function ritaOversiktEn(R) {
   const allaRader = []; P.veckor.forEach(w => w.dagar.forEach(d => d.rader.forEach(r => allaRader.push({ ...r, iso: d.iso, vid: w.vid }))));
   const summa = l => l.reduce((a, r) => a + r.t, 0);
   const pids = new Set(allaRader.map(r => r.pid));
-  const projLista = inst.projekten.filter(p => pids.has(p.id)).map(p => p.id).concat([...pids].filter(id => !projekt(id)));
+  const projLista = inst.projekten.filter(p => pids.has(p.id)).map(p => p.id).concat([...pids].filter(id => !projekt(id)), pids.has(FRAN) ? [FRAN] : []);
   // Ett block per projekt (rader = skede/ÄTA), sist totalt (rader = projekt)
   const block = projLista.map(pid => ({ pid, rubrik: projNamn(projekt(pid)), under: (projekt(pid) || {}).foretag || "",
     rader: [...new Set(allaRader.filter(r => r.pid === pid).map(r => r.ra))].sort((a, b) => a.localeCompare(b, "sv", { numeric: true }))
@@ -2102,7 +2325,7 @@ function ritaOversiktEn(R) {
   if (!block.length) html = '<p class="tips" style="margin:0">Inga timmar under perioden.</p>';
   block.forEach(B => {
     const bR = blockRader(B);
-    html += '<div class="ovProj' + (B.pid === "alla" ? " totalt" : "") + '"><div class="ovPRubrik"><div><b>' + esc(B.rubrik) + "</b>" + (B.under ? "<small>" + esc(B.under) + "</small>" : "") + "</div><span>" + fmt(summa(bR)) + " h</span></div>";
+    html += '<div class="ovProj' + (B.pid === "alla" ? " totalt" : B.pid === FRAN ? " fran" : "") + '"><div class="ovPRubrik"><div><b>' + esc(B.rubrik) + "</b>" + (B.under ? "<small>" + esc(B.under) + "</small>" : "") + "</div><span>" + fmt(summa(bR)) + " h</span></div>";
     if (dagVis) {
       vids.forEach((vid, vi) => {
         const vR = bR.filter(r => r.vid === vid); if (!vR.length) return;
@@ -2110,8 +2333,9 @@ function ritaOversiktEn(R) {
         const dagar = [0, 1, 2, 3, 4, 5, 6].map(i => plusDagar(m, i));
         const visa = dagar.filter((iso, i) => i < 5 || vR.some(r => r.iso === iso));
         const ok = inskickad(vid), vs = summa(vR);
+        const vAll = allaRader.filter(r => r.vid === vid), otE = (B.pid === "alla" || block.length === 1) ? overTid(summa(vAll), summa(vAll.filter(r => r.pid !== FRAN))) : 0;
         html += '<div class="ovVecka"><div class="ovVRubrik"><b>Vecka ' + veckaNr(vid) + "</b> " + dm(dagar[0]) + " – " + dm(dagar[6]) +
-          ' <span class="st ' + (ok ? "in" : "ej") + '">' + (ok ? "✓ inskickad" : "ej inskickad") + "</span></div>";
+          ' <span class="st ' + (ok ? "in" : "ej") + '">' + (ok ? "✓ inskickad" : "ej inskickad") + "</span>" + (otE ? ' <span class="otBricka">+' + fmt(otE) + " h över " + fmt(veckoTim()) + "</span>" : "") + "</div>";
         html += '<table class="ovDag ovEn"><tr><th></th>' + visa.map(iso => '<th class="' + (iso === idagIso() ? "idag" : "") + '">' + VD_KORT[tillDatum(iso).getDay()] + "<small>" + tillDatum(iso).getDate() + "</small></th>").join("") + "<th>Σ</th></tr>";
         const kolSum = visa.map(() => 0);
         B.rader.forEach(rad => {
@@ -2328,7 +2552,53 @@ function ritaInst() {
   });
   ritaProjektChips();
   ritaPoster();
+  ritaFranInst();
 }
+// 1.8: frånvarotyperna i inställningarna
+function ritaFranInst() {
+  const box = $("franLista"); if (!box) return; box.innerHTML = "";
+  franTyper().forEach(t => {
+    const rad = document.createElement("div"); rad.className = "ftgReg";
+    const n = document.createElement("span"); n.className = "franNamn"; n.textContent = t;
+    const bort = document.createElement("button"); bort.className = "taBort"; bort.textContent = "Ta bort";
+    bort.onclick = () => {
+      if (!bort.dataset.saker) { bort.dataset.saker = "1"; bort.textContent = "Säker?"; return; }
+      inst.franvaro.typer = franTyper().filter(x => x !== t); sparaInst(); ritaFranInst(); toast(t + " är borttagen – inlagd frånvaro finns kvar");
+    };
+    rad.append(n, bort); box.append(rad);
+  });
+  if (document.activeElement !== $("normalDag")) $("normalDag").value = normalDag();
+  if (document.activeElement !== $("veckoTim")) $("veckoTim").value = veckoTim();
+  // Per anställd
+  const pa = $("franPerAnv"); pa.innerHTML = "";
+  if (!inst.franvaro.perAnv) inst.franvaro.perAnv = {};
+  sorteradeAnv().filter(a => a.aktiv !== false).forEach(a => {
+    const rad = document.createElement("div"); rad.className = "franAnv";
+    const n = document.createElement("div"); n.className = "franAnvNamn"; n.textContent = a.namn || a.epost; rad.append(n);
+    const chips = document.createElement("div"); chips.className = "flikar"; chips.style.marginBottom = "0";
+    const har = franTyperFor(a.id);
+    franTyper().forEach(t => {
+      const c = document.createElement("button"); c.type = "button"; c.className = "chip fran" + (har.includes(t) ? " på" : ""); c.textContent = t;
+      c.onclick = () => {
+        let l = franTyperFor(a.id); l = l.includes(t) ? l.filter(x => x !== t) : l.concat([t]);
+        if (franTyper().every(x => l.includes(x))) delete inst.franvaro.perAnv[a.id]; else inst.franvaro.perAnv[a.id] = l;
+        sparaInst(); ritaFranInst();
+      };
+      chips.append(c);
+    });
+    rad.append(chips); pa.append(rad);
+  });
+  if (!anvandare.length) pa.innerHTML = '<p class="tips" style="margin:0">Användarna laddas …</p>';
+}
+function nyFranTyp() {
+  const t = $("nyFran").value.trim(); if (!t) { $("nyFran").focus(); return; }
+  if (franTyper().some(x => x.toLowerCase() === t.toLowerCase())) { toast(t + " finns redan"); return; }
+  inst.franvaro.typer = franTyper().concat([t]); $("nyFran").value = ""; sparaInst(); ritaFranInst(); toast(t + " är tillagd");
+}
+$("nyFranOk").onclick = nyFranTyp;
+$("veckoTim").addEventListener("change", () => { const v = tolkaTim($("veckoTim").value); if (v > 0 && v <= 80) { inst.veckoTim = v; sparaInst(); ritaDag(); } else $("veckoTim").value = veckoTim(); });
+$("nyFran").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); nyFranTyp(); } });
+$("normalDag").addEventListener("change", () => { const v = tolkaTim($("normalDag").value); if (v > 0 && v <= 24) { inst.franvaro.normalDag = v; sparaInst(); } else $("normalDag").value = normalDag(); });
 // Välj vilket projekts avser-lista som redigeras
 function ritaProjektChips() {
   if (!projekt(redigeraProj) || projekt(redigeraProj).borttagen) redigeraProj = aktivt().id;
@@ -2511,7 +2781,7 @@ const kortMed = id => $(id) && $(id).closest(".kort");
 const SPALTER = {
   "vy-dag": { v: () => [kortMed("dagRemsa"), kortMed("inskick")], h: () => [$("timKort")] },
   "vy-rapport": { v: () => [kortMed("rapportVem"), $("rapportProjektKort"), kortMed("snabbPeriod"), kortMed("visaPdf")], h: () => [$("oversiktKort"), kortMed("forhand")] },
-  "vy-inst": { v: () => [kortMed("kontoInfo"), kortMed("anvLista"), kortMed("backupNer")], h: () => [kortMed("ftgLista"), kortMed("projLista"), kortMed("postLista")] }
+  "vy-inst": { v: () => [kortMed("kontoInfo"), kortMed("anvLista"), kortMed("backupNer")], h: () => [kortMed("ftgLista"), kortMed("projLista"), kortMed("postLista"), $("franKort")] }
 };
 const ursprung = {};
 function ordnaSpalter() {
