@@ -649,10 +649,23 @@
     <div class="kort">
       <h2>Konto</h2>
       <p id="kontoInfo" style="margin:0 0 8px;font-size:.9rem"></p>
-      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.9</p>
+      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.10</p>
       <div class="knappar">
         <button class="knapp grå" id="bytLosen">Byt lösenord</button>
         <button class="knapp grå" id="loggaUt">Logga ut</button>
+      </div>
+      <div id="mejlDel" class="dold" style="margin-top:12px">
+        <button class="knapp grå" id="mejlVisa" style="width:100%">✉️ Lägg till e-post för återställning</button>
+        <div id="mejlRuta" class="dold" style="margin-top:10px">
+          <p class="tips" style="margin:0 0 8px;font-size:.82rem">Valfritt. Med en egen e-post kan du själv få ett mejl och välja nytt lösenord om du glömmer det.
+            När du tryckt på länken i bekräftelsemejlet loggar du in med e-postadressen i stället för användarnamnet – lösenordet är detsamma.</p>
+          <label for="mejlNy">Din e-postadress</label>
+          <input type="email" id="mejlNy" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="email" placeholder="namn@exempel.se">
+          <label for="mejlLosen">Ditt nuvarande lösenord</label>
+          <input type="password" id="mejlLosen" autocomplete="current-password">
+          <button class="knapp" id="mejlSkicka" style="width:100%;margin-top:10px">Skicka bekräftelsemejl</button>
+        </div>
+        <p class="tips" id="mejlSvar" style="font-size:.85rem;margin-top:8px"></p>
       </div>
     </div>
 
@@ -748,7 +761,8 @@
 //  db.doc(sökväg).get/set/delete och db.collection(sökväg).get
 // =====================================================
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, createUserWithEmailAndPassword }
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, createUserWithEmailAndPassword,
+  verifyBeforeUpdateEmail, reauthenticateWithCredential, EmailAuthProvider }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, deleteDoc, collection, getDocs }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -788,7 +802,15 @@ try {
     onAuth: f => onAuthStateChanged(auth, f),
     loggaIn: (e, p) => signInWithEmailAndPassword(auth, e, p),
     loggaUt: () => signOut(auth),
-    aterstall: e => sendPasswordResetEmail(auth, e),
+    aterstall: e => sendPasswordResetEmail(auth, e, { url: location.origin + location.pathname }).catch(err => {
+      if (err && /continue-uri|unauthorized-domain/.test(err.code || "")) return sendPasswordResetEmail(auth, e); throw err; }),
+    // 1.10: lägg till egen e-post (lösenordet krävs; ändringen sker först när personen tryckt på länken i mejlet)
+    laggTillMejl: async (losen, ny) => {
+      const u = auth.currentUser; if (!u) throw { code: "auth/no-current-user" };
+      await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, losen));
+      try { await verifyBeforeUpdateEmail(u, ny, { url: location.origin + location.pathname }); }
+      catch (err) { if (err && /continue-uri|unauthorized-domain/.test(err.code || "")) await verifyBeforeUpdateEmail(u, ny); else throw err; }
+    },
     // Skapa ett konto åt någon annan utan att själv bli utloggad (en andra, tillfällig app-instans)
     skapaKonto: async (e, p) => {
       const sek = initializeApp(cfg, "sek" + Date.now());
@@ -1123,6 +1145,11 @@ async function inloggad(user) {
   }
   if (!prof) { await FB.loggaUt(); visaInloggning("Ditt konto är inte aktiverat. Kontakta administratören."); return; }
   if (prof.aktiv === false) { await FB.loggaUt(); visaInloggning("Ditt konto är avstängt. Kontakta administratören."); return; }
+  const aEp = (user.email || "").toLowerCase();   // 1.10: bytt till egen e-post?
+  if (aEp && prof.epost && aEp !== String(prof.epost).toLowerCase()) {
+    try { await db.doc("anvandare/" + minId).set({ namn: prof.namn, epost: aEp, roll: prof.roll, aktiv: prof.aktiv !== false }); } catch (e) {}
+    prof.epost = aEp;
+  }
   minProfil = prof; arAdmin = prof.roll === "admin";
   document.body.classList.remove("utloggad");
   document.body.classList.toggle("anstalld", !arAdmin);
@@ -1169,7 +1196,7 @@ function tillInlogg(x) {
 }
 const arAnvNamn = e => (e || "").toLowerCase().endsWith("@" + ANV_DOMAN);
 const visaInlogg = e => arAnvNamn(e) ? e.slice(0, -(ANV_DOMAN.length + 1)) : (e || "");
-const UTAN_MEJL = "Ett användarnamn har ingen e-post, så lösenordet kan inte återställas med mejl. Be administratören om hjälp.";
+const UTAN_MEJL = "Ett användarnamn har ingen e-post, så lösenordet kan inte återställas med mejl. Be administratören om hjälp. Tips: under Inställningar → Konto kan du lägga till din e-post.";
 const AUTHFEL = {
   "auth/invalid-credential": "Fel användarnamn/e-post eller lösenord.",
   "auth/wrong-password": "Fel användarnamn/e-post eller lösenord.",
@@ -1188,7 +1215,7 @@ $("loggaInForm").addEventListener("submit", async e => {
   if (!FB) return;
   $("liKnapp").disabled = true; $("liKnapp").textContent = "Loggar in …"; $("liFel").textContent = "";
   try { await FB.loggaIn(tillInlogg($("liEpost").value), $("liLosen").value); $("liLosen").value = ""; }
-  catch (err) { visaInloggning(authFel(err)); }
+  catch (err) { visaInloggning(authFel(err) + (arAnvNamn(tillInlogg($("liEpost").value)) && /invalid-credential|user-not-found/.test((err && err.code) || "") ? " Har du lagt till din e-post? Logga då in med e-postadressen." : "")); }
 });
 $("glomtLosen").onclick = async () => {
   const ep = tillInlogg($("liEpost").value);
@@ -1200,7 +1227,25 @@ $("glomtLosen").onclick = async () => {
 function ritaKonto() {
   if (!minProfil) return;
   $("kontoInfo").textContent = "Inloggad som " + (minProfil.namn || visaInlogg(minProfil.epost)) + " (" + visaInlogg(minProfil.epost) + ") · " + (arAdmin ? "Administratör" : "Anställd");
+  $("mejlDel").classList.toggle("dold", !arAnvNamn(minProfil.epost));   // 1.10: bara för den som loggar in med användarnamn
 }
+// 1.10: lägg till e-post för återställning
+$("mejlVisa").onclick = () => { const r = $("mejlRuta"); r.classList.toggle("dold"); if (!r.classList.contains("dold")) $("mejlNy").focus(); };
+$("mejlSkicka").onclick = async () => {
+  const ny = $("mejlNy").value.trim().toLowerCase(), losen = $("mejlLosen").value;
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(ny) || arAnvNamn(ny)) { toast("Skriv en riktig e-postadress"); $("mejlNy").focus(); return; }
+  if (!losen) { toast("Skriv ditt nuvarande lösenord"); $("mejlLosen").focus(); return; }
+  const b = $("mejlSkicka"); b.disabled = true; b.textContent = "Skickar …";
+  try {
+    await FB.laggTillMejl(losen, ny);
+    $("mejlLosen").value = ""; $("mejlRuta").classList.add("dold");
+    $("mejlSvar").textContent = "Klart! Ett bekräftelsemejl har skickats till " + ny + ". Öppna det och tryck på länken (kolla skräpposten om det dröjer). Efter det loggar du in med " + ny + " och samma lösenord som nu. Tills du tryckt på länken fungerar ditt användarnamn som vanligt.";
+    $("mejlSvar").style.color = "var(--gron, #15803d)";
+  } catch (err) {
+    const k = err && err.code;
+    toast(k === "auth/invalid-credential" || k === "auth/wrong-password" ? "Fel lösenord" : k === "auth/email-already-in-use" ? "Den e-postadressen används redan av ett annat konto" : authFel(err));
+  } finally { b.disabled = false; b.textContent = "Skicka bekräftelsemejl"; }
+};
 $("loggaUt").onclick = async () => { await sparaNu(); if (FB) await FB.loggaUt(); };
 $("bytLosen").onclick = async () => {
   if (!FB || !minProfil) return;
