@@ -649,7 +649,7 @@
     <div class="kort">
       <h2>Konto</h2>
       <p id="kontoInfo" style="margin:0 0 8px;font-size:.9rem"></p>
-      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.10</p>
+      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.11</p>
       <div class="knappar">
         <button class="knapp grå" id="bytLosen">Byt lösenord</button>
         <button class="knapp grå" id="loggaUt">Logga ut</button>
@@ -1006,6 +1006,8 @@ const forstaPost = pid => { const p = projekt(pid); return p && p.poster[0] ? po
 const dagProjektId = iso => dagVal(iso).p;
 // Timmar för ett visst val en viss dag
 const valRad = (d, v) => d && d.rader.find(r => radProj(r) === v.p && (r.avser || "") === v.a);
+// 1.11: finns det redan timmar/notering utan skede för dagens val? (de ska gå att ändra och radera)
+const tomRadFinns = iso => { const v = dagVal(iso), r = !v.a && valRad(dagFor(iso), v); return !!(r && (tolkaTim(r.t) || (r.not || "").trim())); };
 function sattAktivt(id) { if (id === FRAN) return; aktivtProjekt = id; try { localStorage.setItem("tid_projekt_" + minId, id); } catch (e) {} }
 // Rubriken: det aktiva projektet
 function projektNamn() { return projNamn(aktivt()); }
@@ -1471,7 +1473,8 @@ function ritaDag() {
     b.onclick = () => { skrivTimmar(aktuell, String(timmar)); ritaDag(); toast(val.a + " " + fmt(timmar) + " h · " + kortDag(aktuell)); };
     fvv.append(b);
   }
-  if (!las && !val.a && !arFran) { $("valTips").textContent = "Inget skede eller ÄTA är valt för " + kortDag(aktuell) + ". Tryck på ett för att rapportera timmar."; }
+  if (!las && !val.a && !arFran && tomRadFinns(aktuell)) { $("valTips").textContent = "Timmarna för " + kortDag(aktuell) + " saknar skede/ÄTA. Töm rutan för att ta bort dem, eller välj ett skede och skriv in timmarna där."; }
+  else if (!las && !val.a && !arFran) { $("valTips").textContent = "Inget skede eller ÄTA är valt för " + kortDag(aktuell) + ". Tryck på ett för att rapportera timmar."; }
   else $("valTips").textContent = las ? "Veckan är inskickad och låst." : arFran ? "Frånvaro: " + val.a + ". " + (annat0 < normalDag() ? "Tryck på \"" + (annat0 > 0 ? "Resten av dagen" : "Hela dagen") + "\" eller skriv timmarna i dagens ruta." : "Dagen har redan " + fmt(annat0) + " h – skriv i dagens ruta hur många timmar som var frånvaro.") + " Tryck på " + val.a + " igen för att välja bort. Frånvaro räknas inte in i projektens timmar men syns i Tot:." :
     "Varje dags ruta visar timmarna för dagens valda skede/ÄTA (markerat under rutan). Nu valt: " + (val.a ? aktuellEtikett(val.p, val.a) : "–") + " i " + projNamn(akt) + ". Tryck på en dags ruta och skriv – byt skede till höger för att dela upp dagen. Raden Tot: visar hela dagen.";
   ritaNotering(las);
@@ -1634,7 +1637,7 @@ function fordRad(iso, d, r, v) {
 // 1.6: etiketten till vänster om rutorna = det som är valt
 function remsaVadHtml() { return "Tim"; }   // 1.7: varje dag har sitt eget val
 function redigeraKol(iso, inp, ford, pa) {
-  if (pa && !dagVal(iso).a) { inp.blur(); toast("Välj ett skede eller en ÄTA först"); return; }   // 1.9
+  if (pa && !dagVal(iso).a && !tomRadFinns(iso)) { inp.blur(); toast("Välj ett skede eller en ÄTA först"); return; }   // 1.9 (1.11: befintliga timmar utan skede går att ändra)
   const kol = inp.parentNode; kol.classList.toggle("redigerar", pa);
   const v = dagVal(iso), r = valRad(dagFor(iso), v), kod = (v.a || "").split(" – ")[0];
   const et = $("remsaVad");
@@ -1656,7 +1659,7 @@ function skrivTimmar(iso, varde) {
   if (!kanAndra(vid)) return;
   const v = vecka(vid), d = v.dagar[iso] || (v.dagar[iso] = { datum: iso, rader: [] });
   const val = dagVal(iso);
-  if (!val.a) { toast("Välj ett skede eller en ÄTA först"); return; }   // 1.9: aldrig timmar utan skede
+  if (!val.a && !valRad(d, val)) { toast("Välj ett skede eller en ÄTA först"); return; }   // 1.9: aldrig NYA timmar utan skede (1.11: befintliga får ändras/raderas)
   d.p = val.p; d.a = val.a;
   let r = valRad(d, val);
   const t = String(varde || "").trim();
