@@ -473,6 +473,29 @@
   #angraBar { position:fixed; left:50%; bottom:74px; transform:translateX(-50%); z-index:25; display:flex; align-items:center; gap:12px; background:var(--svart); color:#fff;
               padding:8px 8px 8px 14px; border-radius:12px; font-size:.86rem; font-weight:600; box-shadow:0 6px 20px rgba(0,0,0,.3); border-left:3px solid var(--gul); max-width:92vw; }
   #angraBar button { border:none; background:var(--gul); color:var(--svart); font-weight:800; border-radius:8px; padding:7px 12px; font-size:.85rem; }
+
+  /* 1.12: fakturerade veckor */
+  .faktKnapp { display:inline-block; margin-left:6px; border:none; border-radius:999px; padding:3px 10px; font-size:.72rem; font-weight:800; white-space:nowrap; cursor:pointer; vertical-align:middle; }
+  .faktKnapp.nej { background:#fff7e6; color:#92400e; box-shadow:inset 0 0 0 1.5px #f3c27a; }
+  .faktKnapp.ja { background:#15803d; color:#fff; }
+  .faktVarn { display:inline-block; margin-left:6px; font-size:.72rem; font-weight:800; color:#b91c1c; background:#fee2e2; border-radius:999px; padding:2px 8px; }
+  .ovVecka.fakt { background:#eaf6ee; box-shadow:0 0 0 2px #86c99a; border-radius:12px; padding:8px; }
+  .ovVecka.fakt .ovCell { background:#bfe3cb; color:#14532d; }
+  .ovVecka.fakt .ovVRubrik { color:#166534; }
+  table.oversikt .faktKol { background:#e3f3e8; }
+  table.oversikt th.faktKol { color:#166534; }
+  .faktMini { margin-left:4px; border:none; border-radius:999px; width:22px; height:22px; font-size:.72rem; font-weight:900; cursor:pointer; vertical-align:middle; }
+  .faktMini.nej { background:#fff7e6; color:#92400e; box-shadow:inset 0 0 0 1.5px #f3c27a; }
+  .faktMini.ja { background:#15803d; color:#fff; }
+
+  /* 1.12 del 2: fakturerade dagar */
+  .faktDagKnapp { border:none; background:none; padding:2px 4px; border-radius:8px; font:inherit; color:inherit; cursor:pointer; box-shadow:inset 0 0 0 1px #e6dcc6; }
+  .faktDagKnapp:hover { background:#fff7e6; }
+  .ovDag th.faktDag { color:#166534; }
+  .ovDag th.faktDag .faktDagKnapp { background:#15803d; color:#fff; box-shadow:none; }
+  .ovDag th.faktDag .faktDagKnapp small { color:#fff; }
+  .ovDag td.faktDag .ovCell { background:#bfe3cb; color:#14532d; }
+  .faktKnapp.delvis, .faktMini.delvis { background:#e9f6ed; color:#166534; box-shadow:inset 0 0 0 1.5px #86c99a; }
 </style>
 </head>
 <body class="utloggad anstalld">
@@ -649,7 +672,7 @@
     <div class="kort">
       <h2>Konto</h2>
       <p id="kontoInfo" style="margin:0 0 8px;font-size:.9rem"></p>
-      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.11</p>
+      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.12</p>
       <div class="knappar">
         <button class="knapp grå" id="bytLosen">Byt lösenord</button>
         <button class="knapp grå" id="loggaUt">Logga ut</button>
@@ -2256,6 +2279,49 @@ function ritaRapport() {
 // Upp till 2 veckor visas dag för dag (en tabell per vecka), längre perioder per vecka.
 // Kortet kan fällas ihop – valet sparas i telefonen.
 let ovValt = null;   // vald ruta: "projekt|uid|iso" (projekt = "alla" för totalen)
+// 1.12: fakturerade veckor per projekt
+const faktInfo = (pid, vid) => ((inst.fakturerat || {})[pid] || {})[vid] || null;
+const kanFakt = pid => pid !== "alla" && pid !== FRAN;
+const faktDagInfo = (pid, iso) => ((inst.faktDag || {})[pid] || {})[iso] || null;
+const faktDagarIVecka = (pid, vid) => Object.keys((inst.faktDag || {})[pid] || {}).filter(iso => veckaId(iso) === vid).sort();
+function vaxlaFaktDag(pid, iso, h, R) {
+  if (faktInfo(pid, veckaId(iso))) { toast("Hela veckan är markerad som fakturerad"); return; }
+  const f = inst.faktDag || (inst.faktDag = {}), p = f[pid] || (f[pid] = {});
+  const gammal = p[iso] ? JSON.parse(JSON.stringify(p[iso])) : null;
+  if (gammal) delete p[iso];
+  else p[iso] = { datum: idagIso(), h: Math.round((Number(h) || 0) * 100) / 100, av: (minProfil && (minProfil.namn || minProfil.epost)) || "" };
+  sparaInst(); ritaOversikt(R);
+  angra((gammal ? "Fakturamarkering borttagen · " : "Dagen markerad som fakturerad · ") + projKort(projekt(pid)) + " " + kortDag(iso), () => {
+    const p2 = (inst.faktDag[pid] = inst.faktDag[pid] || {});
+    if (gammal) p2[iso] = gammal; else delete p2[iso];
+    sparaInst(); ritaOversikt(R); toast("Återställt");
+  });
+}
+function faktKnapp(pid, vid, h, dagH) {
+  const f = faktInfo(pid, vid), andrad = f && Math.abs((Number(f.h) || 0) - h) > 0.01;
+  const dl = f ? [] : faktDagarIVecka(pid, vid);
+  const dagAndrad = dagH ? dl.filter(iso => Math.abs((Number(faktDagInfo(pid, iso).h) || 0) - dagH(iso)) > 0.01) : [];
+  return ' <button type="button" class="faktKnapp ' + (f ? "ja" : dl.length ? "delvis" : "nej") + '" data-fp="' + esc(pid) + '" data-fv="' + esc(vid) + '" data-fh="' + h + '" title="' +
+    (f ? "Fakturerad " + f.datum + (f.av ? " av " + esc(f.av) : "") + ". Tryck för att ta bort markeringen." : "Tryck när hela veckan är fakturerad. Tryck på en dags rubrik för att markera bara den dagen.") + '">' +
+    (f ? "✓ Fakturerad " + dm(f.datum) : dl.length ? "Delvis fakturerad (" + dl.length + " d) · markera veckan" : "Ej fakturerad · markera") + "</button>" +
+    (andrad ? ' <span class="faktVarn" title="Timmarna har ändrats sedan veckan markerades som fakturerad">⚠ ändrad efter fakturering: ' + fmt(f.h) + " → " + fmt(h) + " h</span>" : "") +
+    dagAndrad.map(iso => ' <span class="faktVarn">⚠ ' + esc(kortDag(iso)) + " ändrad efter fakturering: " + fmt(faktDagInfo(pid, iso).h) + " → " + fmt(dagH(iso)) + " h</span>").join("");
+}
+function vaxlaFakt(pid, vid, h, R) {
+  const f = inst.fakturerat || (inst.fakturerat = {}), p = f[pid] || (f[pid] = {});
+  const gammal = p[vid] ? JSON.parse(JSON.stringify(p[vid])) : null;
+  const dagKopia = JSON.parse(JSON.stringify(((inst.faktDag || {})[pid]) || {}));
+  if (!gammal && inst.faktDag && inst.faktDag[pid]) faktDagarIVecka(pid, vid).forEach(iso => delete inst.faktDag[pid][iso]);
+  if (gammal) delete p[vid];
+  else p[vid] = { datum: idagIso(), h: Math.round((Number(h) || 0) * 100) / 100, av: (minProfil && (minProfil.namn || minProfil.epost)) || "" };
+  sparaInst(); ritaOversikt(R);
+  angra((gammal ? "Fakturamarkering borttagen · " : "Markerad som fakturerad · ") + projKort(projekt(pid)) + " v." + veckaNr(vid), () => {
+    const p2 = (inst.fakturerat[pid] = inst.fakturerat[pid] || {});
+    if (gammal) p2[vid] = gammal; else delete p2[vid];
+    if (!gammal) { inst.faktDag = inst.faktDag || {}; inst.faktDag[pid] = dagKopia; }
+    sparaInst(); ritaOversikt(R); toast("Återställt");
+  });
+}
 function ritaOversikt(R) {
   const kort = $("oversiktKort");
   $("ovVaxla").querySelector("h2 small").textContent = R.en ? "tryck på en ruta för att se noteringen" : "tryck på ett namn för att se och rätta personens tid";
@@ -2300,8 +2366,13 @@ function ritaOversikt(R) {
         const synlig = dagar.filter(iso => iso >= fran && iso <= till);
         // Lördag/söndag visas bara om någon har timmar då i projektet
         const visa = dagar.filter((iso, i) => i < 5 || pers.some(x => summa(dagRader(x, iso, B.pid)) > 0));
-        html += '<div class="ovVecka"><div class="ovVRubrik"><b>Vecka ' + veckaNr(vid) + "</b> " + dm(dagar[0]) + " – " + dm(dagar[6]) + "</div>";
-        html += '<table class="ovDag"><tr><th></th>' + visa.map(iso => '<th class="' + (iso === idagIso() ? "idag" : "") + '">' + VD_KORT[(tillDatum(iso).getDay())] + "<small>" + tillDatum(iso).getDate() + "</small></th>").join("") + "<th>Σ</th></tr>";
+        const fH = kanFakt(B.pid) ? pers.reduce((a, x) => a + veckaSum(x, vid, B.pid), 0) : 0, fk = kanFakt(B.pid) && faktInfo(B.pid, vid);   // 1.12
+        const dagH = iso => pers.reduce((a, x) => a + summa(dagRader(x, iso, B.pid)), 0);
+        const dF = iso => kanFakt(B.pid) && !fk && faktDagInfo(B.pid, iso);
+        html += '<div class="ovVecka' + (fk ? " fakt" : "") + '"><div class="ovVRubrik"><b>Vecka ' + veckaNr(vid) + "</b> " + dm(dagar[0]) + " – " + dm(dagar[6]) + (kanFakt(B.pid) ? faktKnapp(B.pid, vid, fH, dagH) : "") + "</div>";
+        html += '<table class="ovDag"><tr><th></th>' + visa.map(iso => '<th class="' + (iso === idagIso() ? "idag" : "") + (dF(iso) ? " faktDag" : "") + '">' +
+          (kanFakt(B.pid) && !fk && dagH(iso) ? '<button type="button" class="faktDagKnapp" data-fp="' + esc(B.pid) + '" data-fd="' + iso + '" data-fh="' + dagH(iso) + '" title="' + (dF(iso) ? "Fakturerad " + dF(iso).datum + " – tryck för att ta bort" : "Tryck för att markera dagen som fakturerad") + '">' : "") +
+          VD_KORT[(tillDatum(iso).getDay())] + "<small>" + tillDatum(iso).getDate() + (dF(iso) ? " ✓" : "") + "</small>" + (kanFakt(B.pid) && !fk && dagH(iso) ? "</button>" : "") + "</th>").join("") + "<th>Σ</th></tr>";
         const kolSum = visa.map(() => 0); let vtot = 0;
         pers.forEach(x => {
           const vs = veckaSum(x, vid, B.pid); vtot += vs;
@@ -2309,7 +2380,7 @@ function ritaOversikt(R) {
           visa.forEach((iso, i) => {
             const rad = synlig.includes(iso) ? dagRader(x, iso, B.pid) : [], t = summa(rad); kolSum[i] += t;
             const nyck = B.pid + "|" + x.a.id + "|" + iso, flera = rad.length > 1;
-            html += t ? '<td><button class="ovCell' + (flera ? " flera" : "") + (rad.every(x => x.pid === FRAN) ? " franCell" : "") + (ovValt === nyck ? " vald" : "") + '" data-k="' + esc(nyck) + '">' + fmt(t) + "</button></td>" : '<td><span class="ovTom">–</span></td>';
+            html += t ? '<td' + (dF(iso) ? ' class="faktDag"' : "") + '><button class="ovCell' + (flera ? " flera" : "") + (rad.every(x => x.pid === FRAN) ? " franCell" : "") + (ovValt === nyck ? " vald" : "") + '" data-k="' + esc(nyck) + '">' + fmt(t) + "</button></td>" : '<td><span class="ovTom">–</span></td>';
           });
           const otO = (B.pid === "alla" || block.length === 1) ? overTid(veckaSum(x, vid, "alla"), veckaSum(x, vid, "alla") - veckaSum(x, vid, FRAN)) : 0;
           html += '<td class="vs"><b>' + (vs ? fmt(vs) : "–") + "</b>" + statusBricka(x, vid, vs) + (otO ? '<span class="otBricka" title="Över ' + fmt(veckoTim()) + ' h">+' + fmt(otO) + "</span>" : "") + "</td></tr>";
@@ -2324,11 +2395,14 @@ function ritaOversikt(R) {
         html += '<tr class="sumRad"><td>Summa</td>' + kolSum.map(t => "<td>" + (t ? fmt(t) : "–") + "</td>").join("") + "<td>" + fmt(vtot) + "</td></tr></table></div>";
       });
     } else {
-      html += '<table class="oversikt"><tr><th>Person</th>' + vids.map(v => "<th>v." + veckaNr(v) + "</th>").join("") + "<th>Totalt</th></tr>";
+      const fK = vid => kanFakt(B.pid) && faktInfo(B.pid, vid);   // 1.12
+      const fHv = vid => pers.reduce((a, x) => a + veckaSum(x, vid, B.pid), 0);
+      html += '<table class="oversikt"><tr><th>Person</th>' + vids.map(v => '<th' + (fK(v) ? ' class="faktKol"' : "") + ">v." + veckaNr(v) +
+        (kanFakt(B.pid) && fHv(v) ? (() => { const dl = fK(v) ? [] : faktDagarIVecka(B.pid, v); return '<button type="button" class="faktMini ' + (fK(v) ? "ja" : dl.length ? "delvis" : "nej") + '" data-fp="' + esc(B.pid) + '" data-fv="' + esc(v) + '" data-fh="' + fHv(v) + '" title="' + (fK(v) ? "Fakturerad " + fK(v).datum + " – tryck för att ta bort" : dl.length ? "Delvis fakturerad: " + dl.map(kortDag).join(", ") + " – tryck för att markera hela veckan" : "Ej fakturerad – tryck för att markera") + '">' + (fK(v) ? "✓" : dl.length ? "◐" : "○") + "</button>"; })() : "") + "</th>").join("") + "<th>Totalt</th></tr>";
       const per = vids.map(() => 0);
       pers.forEach(x => {
         html += '<tr><td class="namn"><button data-id="' + esc(x.a.id) + '">' + esc(namn(x)) + "</button></td>";
-        vids.forEach((vid, i) => { const s = veckaSum(x, vid, B.pid); per[i] += s; html += "<td>" + (s ? fmt(s) : "–") + statusBricka(x, vid, s) + "</td>"; });
+        vids.forEach((vid, i) => { const s = veckaSum(x, vid, B.pid); per[i] += s; html += "<td" + (fK(vid) ? ' class="faktKol"' : "") + ">" + (s ? fmt(s) : "–") + statusBricka(x, vid, s) + "</td>"; });
         html += "<td><b>" + fmt(persTot(x, B.pid)) + "</b></td></tr>";
       });
       html += '<tr class="sumRad"><td>Summa</td>' + per.map(s => "<td>" + fmt(s) + "</td>").join("") + "<td>" + fmt(btot) + "</td></tr></table>";
@@ -2336,9 +2410,11 @@ function ritaOversikt(R) {
     html += "</div>";
   });
   if (block.length) html += '<p class="tips" style="margin:8px 0 0">' + (dagVis
-    ? "Tryck på en ruta för att se vad timmarna gällde. Randig ruta = dagen är uppdelad på flera skeden/ÄTA."
-    : "Välj högst två veckor för att se timmarna dag för dag.") + "</p>";
+    ? "Tryck på en ruta för att se vad timmarna gällde. Randig ruta = dagen är uppdelad på flera skeden/ÄTA. Grönt = fakturerat – tryck på veckoknappen för hela veckan eller på en dags rubrik för bara den dagen."
+    : "Välj högst två veckor för att se timmarna dag för dag. Grön kolumn (✓) = fakturerad vecka, ◐ = vissa dagar fakturerade, ○ = ej fakturerad – tryck för att markera hela veckan.") + "</p>";
   $("oversikt").innerHTML = html;
+  $("oversikt").querySelectorAll("button.faktKnapp, button.faktMini").forEach(b => b.onclick = () => vaxlaFakt(b.dataset.fp, b.dataset.fv, Number(b.dataset.fh), R));   // 1.12
+  $("oversikt").querySelectorAll("button.faktDagKnapp").forEach(b => b.onclick = () => vaxlaFaktDag(b.dataset.fp, b.dataset.fd, Number(b.dataset.fh), R));
   $("oversikt").querySelectorAll("button[data-id]").forEach(b => b.onclick = async () => {
     sattRVem("en");
     visaVy("dag"); await valjPerson(b.dataset.id);
@@ -2382,9 +2458,11 @@ function ritaOversiktEn(R) {
         const visa = dagar.filter((iso, i) => i < 5 || vR.some(r => r.iso === iso));
         const ok = inskickad(vid), vs = summa(vR);
         const vAll = allaRader.filter(r => r.vid === vid), otE = (B.pid === "alla" || block.length === 1) ? overTid(summa(vAll), summa(vAll.filter(r => r.pid !== FRAN))) : 0;
-        html += '<div class="ovVecka"><div class="ovVRubrik"><b>Vecka ' + veckaNr(vid) + "</b> " + dm(dagar[0]) + " – " + dm(dagar[6]) +
-          ' <span class="st ' + (ok ? "in" : "ej") + '">' + (ok ? "✓ inskickad" : "ej inskickad") + "</span>" + (otE ? ' <span class="otBricka">+' + fmt(otE) + " h över " + fmt(veckoTim()) + "</span>" : "") + "</div>";
-        html += '<table class="ovDag ovEn"><tr><th></th>' + visa.map(iso => '<th class="' + (iso === idagIso() ? "idag" : "") + '">' + VD_KORT[tillDatum(iso).getDay()] + "<small>" + tillDatum(iso).getDate() + "</small></th>").join("") + "<th>Σ</th></tr>";
+        const fkE = kanFakt(B.pid) && faktInfo(B.pid, vid);   // 1.12
+        html += '<div class="ovVecka' + (fkE ? " fakt" : "") + '"><div class="ovVRubrik"><b>Vecka ' + veckaNr(vid) + "</b> " + dm(dagar[0]) + " – " + dm(dagar[6]) +
+          ' <span class="st ' + (ok ? "in" : "ej") + '">' + (ok ? "✓ inskickad" : "ej inskickad") + "</span>" + (otE ? ' <span class="otBricka">+' + fmt(otE) + " h över " + fmt(veckoTim()) + "</span>" : "") + (fkE ? ' <span class="faktKnapp ja">✓ Fakturerad ' + dm(fkE.datum) + "</span>" : "") + "</div>";
+        const dFE = iso => kanFakt(B.pid) && !fkE && faktDagInfo(B.pid, iso);   // 1.12 del 2
+        html += '<table class="ovDag ovEn"><tr><th></th>' + visa.map(iso => '<th class="' + (iso === idagIso() ? "idag" : "") + (dFE(iso) ? " faktDag" : "") + '">' + VD_KORT[tillDatum(iso).getDay()] + "<small>" + tillDatum(iso).getDate() + (dFE(iso) ? " ✓" : "") + "</small></th>").join("") + "<th>Σ</th></tr>";
         const kolSum = visa.map(() => 0);
         B.rader.forEach(rad => {
           const rs = summa(radVecka(rad, vid)); if (!rs) return;
@@ -2392,7 +2470,7 @@ function ritaOversiktEn(R) {
           visa.forEach((iso, i) => {
             const c = iso >= fran && iso <= till ? radCell(rad, iso) : [], t = summa(c); kolSum[i] += t;
             const nyck = "en|" + B.pid + "|" + rad.etikett + "|" + iso, not = c.some(r => r.not);
-            html += t ? '<td><button class="ovCell' + (c.length > 1 ? " flera" : "") + (ovValt === nyck ? " vald" : "") + '" data-k="' + esc(nyck) + '">' + fmt(t) + (not ? '<i class="ovNot">📝</i>' : "") + "</button></td>" : '<td><span class="ovTom">–</span></td>';
+            html += t ? '<td' + (dFE(iso) ? ' class="faktDag"' : "") + '><button class="ovCell' + (c.length > 1 ? " flera" : "") + (ovValt === nyck ? " vald" : "") + '" data-k="' + esc(nyck) + '">' + fmt(t) + (not ? '<i class="ovNot">📝</i>' : "") + "</button></td>" : '<td><span class="ovTom">–</span></td>';
           });
           html += '<td class="vs"><b>' + fmt(rs) + "</b></td></tr>";
           const [, vp, ve, vi2] = (ovValt || "").split("|");
