@@ -1298,10 +1298,12 @@ async function hamtaAnvandare() {
   ritaAnvandare(); ritaPersonVal();
 }
 const sorteradeAnv = () => anvandare.slice().sort((x, y) => (x.namn || "").localeCompare(y.namn || "", "sv"));
+let visaAvstangda = false;   // 1.16
 function ritaAnvandare() {
   const box = $("anvLista"); box.innerHTML = "";
   if (!anvandare.length) { box.innerHTML = '<p class="tips">Inga användare ännu.</p>'; return; }
-  sorteradeAnv().forEach(a => {
+  const antalAv = anvandare.filter(a => a.aktiv === false).length;
+  sorteradeAnv().filter(a => visaAvstangda || a.aktiv !== false).forEach(a => {
     const rad = document.createElement("div"); rad.className = "anvRad";
     const jag = a.id === minId;
     rad.innerHTML = '<div><div class="anvNamn"></div><div class="anvEpost"></div></div><div class="brickor"></div><div class="anvKnappar"></div>';
@@ -1338,6 +1340,12 @@ function ritaAnvandare() {
     }
     box.appendChild(rad);
   });
+  if (antalAv) {   // 1.16
+    const b = document.createElement("button"); b.className = "knapp grå"; b.style.marginTop = "8px";
+    b.textContent = visaAvstangda ? "Dölj avstängda" : "Visa avstängda (" + antalAv + ")";
+    b.onclick = () => { visaAvstangda = !visaAvstangda; ritaAnvandare(); };
+    box.appendChild(b);
+  }
 }
 async function sparaAnvandare(a, andring) {
   const ny = { namn: a.namn, epost: a.epost, roll: a.roll, aktiv: a.aktiv !== false, ...andring };
@@ -1371,13 +1379,16 @@ $("skapaKonto").onclick = async () => {
 };
 
 // ---------- Byta person (administratören) ----------
-function ritaPersonVal() {
+function ritaPersonVal(extra) {
   const val = $("personVal");
-  val.innerHTML = sorteradeAnv().map(a => '<option value="' + esc(a.id) + '">' + esc((a.namn || a.epost) + (a.id === minId ? " (du)" : "") + (a.aktiv === false ? " (avstängd)" : "")) + '</option>').join("");
+  // 1.16: avstängda visas inte – utom den man just tittar på
+  const med = extra || visadId || minId;
+  val.innerHTML = sorteradeAnv().filter(a => a.aktiv !== false || a.id === med).map(a => '<option value="' + esc(a.id) + '">' + esc((a.namn || a.epost) + (a.id === minId ? " (du)" : "") + (a.aktiv === false ? " (avstängd)" : "")) + '</option>').join("");
   val.value = visadId || minId || "";
 }
 $("personVal").onchange = e => valjPerson(e.target.value);
 async function valjPerson(uid) {
+  ritaPersonVal(uid);   // 1.16
   $("personVal").value = uid;
   await laddaPerson(uid);
   visaBanner(uid !== minId ? "Du tittar på " + personNamn(uid) + "s tid. Ändringar sparas hos " + personNamn(uid) + "." : "");

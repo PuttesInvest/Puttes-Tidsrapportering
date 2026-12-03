@@ -1,5 +1,5 @@
 // Gör att appen startar även utan täckning (sidan och verktygen sparas i telefonen).
-const CACHE = "tidrapport-v14";   // 1.7: nytt namn så att telefonerna hämtar den nya versionen
+const CACHE = "tidrapport-v15";   // höjs vid varje uppdatering (1.16)
 const FILER = ["./", "index.html", "config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILER)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
@@ -16,7 +16,8 @@ self.addEventListener("fetch", e => {
     // 1.2: bara ett lyckat svar (r.ok) används och sparas. En felsida från servern (t.ex. när GitHub krånglar)
     // ger den sparade kopian i stället och skriver aldrig över den.
     const sparad = () => caches.match(e.request).then(r => r || caches.match("index.html"));
-    e.respondWith(fetch(e.request).then(r => {
+    // 1.16: no-cache = fråga alltid servern om ny version (GitHub låter annars webbläsaren spara sidan i 10 min)
+    e.respondWith(fetch(e.request, { cache: "no-cache" }).then(r => {
       if (!r || !r.ok) return sparad().then(s => s || r);
       const k = r.clone(); caches.open(CACHE).then(c => c.put(e.request, k)); return r;
     }).catch(sparad));
