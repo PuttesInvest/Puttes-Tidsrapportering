@@ -497,6 +497,29 @@
   .ovDag td.faktDag .ovCell { background:#bfe3cb; color:#14532d; }
   .ovDag td.faktDelvis .ovCell { background:linear-gradient(135deg, #bfe3cb 50%, var(--gul) 50%); color:#14532d; }
   .faktKnapp.delvis, .faktMini.delvis { background:#e9f6ed; color:#166534; box-shadow:inset 0 0 0 1.5px #86c99a; }
+  /* 1.17: avvikelser */
+  #avvKort { border-left:4px solid #dc2626; }
+  .avvRubrik { margin:0 0 8px; }
+  .avvPost { background:#fff5f5; border:1px solid #fecaca; border-radius:12px; padding:10px; margin-bottom:10px; }
+  .avvTopp { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .avvTopp b { color:#991b1b; font-size:.9rem; }
+  .avvBort { border:none; background:none; color:#b91c1c; font-weight:700; font-size:.8rem; padding:4px 6px; }
+  .avvTyper, .avvProj { margin-bottom:6px; }
+  .avvTyper .chip.på, .avvProj .chip.på { background:#dc2626; color:#fff; box-shadow:none; }
+  .avvPost textarea { width:100%; box-sizing:border-box; }
+  .avvTid { display:flex; align-items:center; gap:6px; margin-top:6px; font-size:.85rem; }
+  .avvTid label { margin:0; font-weight:600; }
+  .avvTid input { width:70px; }
+  .avvVarn { color:#b45309; font-size:.78rem; margin:6px 0 0; }
+  .avvNy { width:100%; background:#fee2e2; color:#991b1b; font-weight:800; box-shadow:inset 0 0 0 1.5px #fca5a5; }
+  .dagKnapp.harAvv { position:relative; }
+  .dagKnapp.harAvv::after { content:""; position:absolute; top:3px; right:5px; width:8px; height:8px; border-radius:50%; background:#dc2626; box-shadow:0 0 0 1.5px #fff; }
+  #avvRapportKort { border-left:4px solid #dc2626; }
+  .avvRapRad { padding:8px 0; border-bottom:1px solid var(--linje); font-size:.88rem; }
+  .avvRapRad:last-child { border-bottom:none; }
+  .avvRapText { margin-top:3px; white-space:pre-wrap; }
+  .avvTypEt { display:inline-block; background:#fee2e2; color:#991b1b; border-radius:999px; padding:0 8px; font-size:.74rem; font-weight:700; }
+  .avvTimEt { display:inline-block; background:#fef3c7; color:#92400e; border-radius:999px; padding:0 8px; font-size:.74rem; font-weight:700; }
 </style>
 </head>
 <body class="utloggad anstalld">
@@ -581,6 +604,12 @@
       <div id="dagFordelning"></div>
     </div>
 
+    <div class="kort" id="avvKort">
+      <h2 class="avvRubrik">⚠️ Avvikelser</h2>
+      <div id="avvLista"></div>
+      <button class="knapp avvNy" id="avvNy" type="button">＋ Rapportera avvikelse</button>
+    </div>
+
     <div class="kort">
       <div class="veckaTot"><span>Summa vecka <span id="veckaNr2"></span></span><span id="veckaSumma">0 h</span></div>
       <div id="veckaProj"></div>
@@ -636,6 +665,11 @@
       </div>
     </div>
 
+    <div class="kort dold" id="avvRapportKort">
+      <h2>⚠️ Avvikelser under perioden <small id="avvRapportAntal"></small></h2>
+      <div id="avvRapport"></div>
+    </div>
+
     <div class="kort">
       <h2>Kopiera eller spara</h2>
       <button class="knapp svart" id="visaPdf" style="width:100%;margin-bottom:6px">👁 Visa som PDF</button>
@@ -673,7 +707,7 @@
     <div class="kort">
       <h2>Konto</h2>
       <p id="kontoInfo" style="margin:0 0 8px;font-size:.9rem"></p>
-      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.15</p>
+      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.17</p>
       <div class="knappar">
         <button class="knapp grå" id="bytLosen">Byt lösenord</button>
         <button class="knapp grå" id="loggaUt">Logga ut</button>
@@ -935,6 +969,10 @@ function aktuellEtikett(pid, avser) {
   return post ? postEtikett(post) : a;
 }
 const harRader = d => d && (d.rader || []).some(r => tolkaTim(r.t) > 0 || (r.avser || "").trim());
+// 1.17: avvikelser – d.avv = [{ id, typ, p, text, h, skapad, av }]
+const AVV_TYPER = ["Väntetid / stillestånd", "Material / utrustning saknas", "Maskin / fordon", "Arbetsmiljö / säkerhet", "Tillbud / skada", "Ritning / beställning", "Övrigt"];
+const avvGiltig = a => a && (String(a.text || "").trim() || a.typ);
+const harAvv = d => !!(d && (d.avv || []).some(avvGiltig));
 const dagSumma = d => (d && d.rader || []).reduce((s, r) => s + tolkaTim(r.t), 0);
 // ---------- Projekt ----------
 // Äldre format { nr, projekt, poster } blir ett projekt med id "standard"
@@ -1094,7 +1132,8 @@ function felVidSparning(e) {
 function veckaData(v) {
   const dagar = {};
   Object.entries(v.dagar).forEach(([iso, d]) => {
-    if (harRader(d)) dagar[iso] = { datum: iso, ...(d.p ? { p: d.p } : {}), ...(d.a !== undefined ? { a: d.a } : {}), rader: d.rader.map(r => ({ id: r.id, t: String(r.t ?? ""), avser: r.avser || "", p: radProj(r), ...((r.not || "").trim() ? { not: r.not } : {}), ...(r.egen ? { egen: true } : {}) })) };
+    if (harRader(d) || harAvv(d)) dagar[iso] = { datum: iso, ...(d.p ? { p: d.p } : {}), ...(d.a !== undefined ? { a: d.a } : {}), rader: d.rader.map(r => ({ id: r.id, t: String(r.t ?? ""), avser: r.avser || "", p: radProj(r), ...((r.not || "").trim() ? { not: r.not } : {}), ...(r.egen ? { egen: true } : {}) })),
+      ...(harAvv(d) ? { avv: d.avv.filter(avvGiltig).map(a => ({ id: a.id, typ: a.typ || "", p: a.p || "", text: String(a.text || ""), h: String(a.h ?? ""), skapad: a.skapad || "", av: a.av || "" })) } : {}) };
   });
   const ut = { vecka: v.vecka, status: v.status || "oppen", dagar, andrad: new Date().toISOString() };
   if (v.inskickadTid) ut.inskickadTid = v.inskickadTid;
@@ -1514,8 +1553,80 @@ function ritaDag() {
     "Varje dags ruta visar timmarna för dagens valda skede/ÄTA (markerat under rutan). Nu valt: " + (val.a ? aktuellEtikett(val.p, val.a) : "–") + " i " + projNamn(akt) + ". Tryck på en dags ruta och skriv – byt skede till höger för att dela upp dagen. Raden Tot: visar hela dagen.";
   ritaNotering(las);
   ritaFordelning(las);
+  ritaAvvikelser(las);   // 1.17
   ritaVecka();
 }
+// 1.17: avvikelser för dagen – en eller flera
+function ritaAvvikelser(las) {
+  const box = $("avvLista"); if (!box) return;
+  const vid = veckaId(aktuell), d = dagFor(aktuell), lista = (d && d.avv) || [];
+  const arbProj = inst.projekten.filter(p => !p.borttagen && !p.franvaro && p.id !== FRAN);
+  box.innerHTML = "";
+  if (!lista.length) {
+    const p = document.createElement("p"); p.className = "tips"; p.style.margin = "0 0 8px";
+    p.textContent = las ? "Inga avvikelser rapporterade " + (aktuell === idagIso() ? "idag." : "den här dagen.")
+      : "Har något stoppat, försenat eller försvårat arbetet " + (aktuell === idagIso() ? "idag" : "den här dagen") + "? Till exempel väntetid, saknat material, trasig maskin eller en risk. Rapportera det här – en eller flera.";
+    box.append(p);
+  }
+  const spara = () => { sparaVecka(vid); ritaVecka(); };
+  lista.forEach((a, i) => {
+    const post = document.createElement("div"); post.className = "avvPost";
+    const topp = document.createElement("div"); topp.className = "avvTopp";
+    const rub = document.createElement("b"); rub.textContent = "Avvikelse " + (lista.length > 1 ? (i + 1) + " " : "") + (a.av && a.av !== personNamn(visadId) ? "· " + a.av : "");
+    topp.append(rub);
+    if (!las) {
+      const x = document.createElement("button"); x.type = "button"; x.className = "avvBort"; x.textContent = "Ta bort";
+      x.onclick = () => {
+        const dd = dag(), idx = dd.avv.indexOf(a); if (idx < 0) return;
+        dd.avv.splice(idx, 1); sparaVecka(vid); ritaDag();
+        if (avvGiltig(a)) angra("Avvikelsen borttagen", () => { const d2 = dag(); (d2.avv = d2.avv || []).splice(idx, 0, a); sparaVecka(vid); ritaDag(); });
+      };
+      topp.append(x);
+    }
+    post.append(topp);
+    // Typ
+    const typer = document.createElement("div"); typer.className = "flikar avvTyper";
+    AVV_TYPER.forEach(t => {
+      const c = document.createElement("button"); c.type = "button"; c.className = "chip" + (a.typ === t ? " på" : ""); c.textContent = t; c.disabled = las;
+      c.onclick = () => { a.typ = a.typ === t ? "" : t; spara(); ritaAvvikelser(las); };
+      typer.append(c);
+    });
+    post.append(typer);
+    // Projekt (bara om det finns flera)
+    if (arbProj.length > 1) {
+      const pr = document.createElement("div"); pr.className = "flikar avvProj";
+      arbProj.forEach(p => {
+        const c = document.createElement("button"); c.type = "button"; c.className = "chip" + (a.p === p.id ? " på" : ""); c.textContent = projKort(p); c.disabled = las;
+        c.onclick = () => { a.p = p.id; spara(); ritaAvvikelser(las); };
+        pr.append(c);
+      });
+      post.append(pr);
+    }
+    const t = document.createElement("textarea"); t.rows = 3; t.value = a.text || ""; t.disabled = las;
+    t.placeholder = "Vad hände? T.ex. stod still 07–10 i väntan på kopplingar till grävmaskinen. Daniel på Consto meddelad 07:15.";
+    t.oninput = () => { a.text = t.value; spara(); };
+    post.append(t);
+    const tr = document.createElement("div"); tr.className = "avvTid";
+    const lab = document.createElement("label"); lab.textContent = "Förlorad tid (valfritt)";
+    const inp = document.createElement("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.placeholder = "t.ex. 3"; inp.value = a.h || ""; inp.disabled = las;
+    inp.oninput = () => { a.h = inp.value; spara(); };
+    const hh = document.createElement("span"); hh.textContent = "h";
+    tr.append(lab, inp, hh); post.append(tr);
+    if (!avvGiltig(a) && !las) { const v = document.createElement("p"); v.className = "avvVarn"; v.textContent = "Välj typ eller skriv vad som hände – annars sparas den inte."; post.append(v); }
+    box.append(post);
+  });
+  const ny = $("avvNy"); ny.classList.toggle("dold", las);
+  ny.textContent = lista.length ? "＋ Rapportera en avvikelse till" : "＋ Rapportera avvikelse";
+}
+$("avvNy").onclick = () => {
+  const vid = veckaId(aktuell); if (!kanAndra(vid)) return;
+  const d = dag(); d.avv = d.avv || [];
+  const val = dagVal(aktuell), p = val.p && val.p !== FRAN ? val.p : aktivtProjekt;
+  d.avv.push({ id: nyId(), typ: "", p, text: "", h: "", skapad: new Date().toISOString(), av: (minProfil && (minProfil.namn || minProfil.epost)) || "" });
+  ritaAvvikelser(false);
+  const t = [...document.querySelectorAll("#avvLista textarea")].pop(); if (t) t.focus({ preventScroll: true });
+  const poster = document.querySelectorAll("#avvLista .avvPost"); if (poster.length) poster[poster.length - 1].scrollIntoView({ block: "center", behavior: "smooth" });
+};
 // Dagboksnotering för dagens val (en notering per dag, projekt och skede/ÄTA)
 function ritaNotering(las) {
   const val = dagVal(aktuell), r = valRad(dagFor(aktuell), val);
@@ -1597,6 +1708,7 @@ function ritaVecka() {
     b.innerHTML = `<span class="vd">${VD_KORT[(i + 1) % 7]}</span><span class="dn">${tillDatum(iso).getDate()}</span>`;
     b.setAttribute("aria-label", dagRubrik(iso));
     b.onclick = () => byt(iso);
+    if (harAvv(dagFor(iso))) { b.classList.add("harAvv"); b.title = "Avvikelse rapporterad"; }   // 1.17
     const inp = document.createElement("input");
     inp.type = "text"; inp.inputMode = "decimal"; inp.className = "dagTim"; inp.dataset.iso = iso; inp.disabled = las;
     inp.placeholder = "–"; inp.setAttribute("aria-label", "Timmar " + dagRubrik(iso));
@@ -1790,7 +1902,7 @@ function ritaInskick(vid, tot) {
 function byt(iso) {
   if (!iso) return;
   const v = veckor[veckaId(aktuell)];
-  if (v && v.dagar[aktuell] && !v.dagar[aktuell].rader.length && !v.dagar[aktuell].p) delete v.dagar[aktuell];
+  if (v && v.dagar[aktuell] && !v.dagar[aktuell].rader.length && !v.dagar[aktuell].p && !(v.dagar[aktuell].avv || []).length) delete v.dagar[aktuell];
   aktuell = iso; ritaDag();
 }
 $("datum").onchange = e => byt(e.target.value);
@@ -2080,7 +2192,7 @@ function rapportAlla(fran, till) {
 function tillText(R) {
   const ut = [R.titel]; if (R.under) ut.push(R.under);
   R.delar.forEach(d => {
-    if (d.k === "list") ut.push("", d.text + (d.txtExtra || (["Sammanställning", "Per person", "Per projekt", "Per person och avser", "Per ÄTA / skede", "Frånvaro", "Frånvaro per typ", "Frånvaro per person", "Över " + fmt(veckoTim()) + " h/vecka – mertid/övertid"].includes(d.text) ? "" : " – " + d.hoger)));
+    if (d.k === "list") ut.push("", d.text + (d.txtExtra || (["Avvikelser", "Sammanställning", "Per person", "Per projekt", "Per person och avser", "Per ÄTA / skede", "Frånvaro", "Frånvaro per typ", "Frånvaro per person", "Över " + fmt(veckoTim()) + " h/vecka – mertid/övertid"].includes(d.text) ? "" : " – " + d.hoger)));
     else if (d.k === "h") ut.push("", d.bilaga ? "────────────────────\n" + d.text + "\n────────────────────" : d.text);
     else if (d.k === "tabell") d.txt.forEach(l => ut.push(l));
     else if (d.k === "rad" && !d.baraPdf) ut.push((d.fet ? "\n" : "") + d.text);
@@ -2259,8 +2371,44 @@ function period() {
 }
 function aktuellRapport() {
   const [f, t] = period();
-  if (arAdmin && rVem === "alla") return rapportAlla(f, t);
-  return rapportEn(visadId, veckor, f, t);
+  const allaL = arAdmin && rVem === "alla";
+  const R = allaL ? rapportAlla(f, t) : rapportEn(visadId, veckor, f, t);
+  try { avvTillRapport(R, allaL ? Object.entries(alla || {}) : [[visadId, veckor]], f, t, allaL); } catch (e) { console.error(e); }   // 1.17
+  return R;
+}
+// 1.17: avvikelser under perioden → rapport, PDF, text och CSV
+function avvIPeriod(kartor, fran, till) {
+  const ut = [];
+  kartor.forEach(([uid, karta]) => Object.entries(karta || {}).forEach(([vid, v]) => Object.entries((v && v.dagar) || {}).forEach(([iso, d]) => {
+    if (veckaId(iso) !== vid || iso < fran || iso > till) return;
+    (d.avv || []).filter(avvGiltig).forEach(a => {
+      const pid = a.p || d.p || forstaProjekt();
+      if (rProj.size && !rProj.has(pid)) return;
+      ut.push({ uid, iso, a, pid });
+    });
+  })));
+  return ut.sort((x, y) => x.iso < y.iso ? -1 : x.iso > y.iso ? 1 : personNamn(x.uid).localeCompare(personNamn(y.uid), "sv"));
+}
+function avvTillRapport(R, kartor, fran, till, allaL) {
+  const L = avvIPeriod(kartor, fran, till);
+  R.avvLista = L;
+  if (!L.length) return;
+  const flera = new Set(L.map(x => x.pid)).size > 1 || inst.projekten.filter(p => !p.borttagen && p.id !== FRAN).length > 1;
+  const tim = L.reduce((s, x) => s + (tolkaTim(x.a.h) || 0), 0);
+  const kol = [{ b: 62, j: "l" }].concat(allaL ? [{ b: 66, j: "l" }] : [], flera ? [{ b: 70, j: "l" }] : [], [{ b: 82, j: "l" }]);
+  const tidB = 40, rest = PDFB - kol.reduce((s, k) => s + k.b, 0) - tidB;
+  kol.push({ b: rest, j: "l" }, { b: tidB, j: "c" });
+  const huvud = ["Datum"].concat(allaL ? ["Person"] : [], flera ? ["Projekt"] : [], ["Typ", "Vad hände", "Tid"]);
+  const rad = x => [kortDag(x.iso)].concat(allaL ? [personNamn(x.uid) || "?"] : [], flera ? [projKort(projekt(x.pid))] : [], [x.a.typ || "–", String(x.a.text || "").trim() || "–", tolkaTim(x.a.h) ? fmt(tolkaTim(x.a.h)) + " h" : "–"]);
+  const txt = L.map(x => kortDag(x.iso) + (allaL ? " · " + personNamn(x.uid) : "") + (flera ? " · " + projKort(projekt(x.pid)) : "") + " · " + (x.a.typ || "Avvikelse") +
+    (tolkaTim(x.a.h) ? " · " + fmt(tolkaTim(x.a.h)) + " h" : "") + "\n   " + String(x.a.text || "").trim().replace(/\n+/g, " "));
+  const fot = huvud.map((_, i) => i === 0 ? L.length + (L.length === 1 ? " st" : " st") : i === huvud.length - 1 ? (tim ? fmt(tim) + " h" : "") : i === huvud.length - 2 ? (tim ? "Förlorad tid totalt" : "") : "");
+  R.delar.push({ k: "list", text: "Avvikelser", hoger: L.length + (L.length === 1 ? " avvikelse" : " avvikelser") + (tim ? " · " + fmt(tim) + " h" : "") });
+  R.delar.push({ k: "tabell", kol, huvud, grupper: L.map(x => [rad(x)]), fot, txt });
+  if (Array.isArray(R.tabell)) {
+    R.tabell.push([], ["Avvikelser"], ["Datum", "Person", "Projekt", "Typ", "Vad hände", "Förlorad tid (h)"]);
+    L.forEach(x => R.tabell.push([x.iso, personNamn(x.uid), projNamn(projekt(x.pid)), x.a.typ || "", String(x.a.text || "").trim(), tolkaTim(x.a.h) ? fmt(tolkaTim(x.a.h)) : ""]));
+  }
 }
 function ritaRapportProjekt() {
   const kort = $("rapportProjektKort"), box = $("rapportProjekt");
@@ -2286,6 +2434,20 @@ function ritaRapport() {
   const R = aktuellRapport();
   $("forhand").textContent = tillText(R);
   ritaOversikt(R);
+  ritaAvvRapport(R);   // 1.17
+}
+function ritaAvvRapport(R) {
+  const L = R.avvLista || [], kort = $("avvRapportKort"), box = $("avvRapport");
+  kort.classList.toggle("dold", !L.length); box.innerHTML = "";
+  $("avvRapportAntal").textContent = L.length ? "(" + L.length + ")" : "";
+  const allaL = arAdmin && rVem === "alla";
+  L.forEach(x => {
+    const el = document.createElement("div"); el.className = "avvRapRad";
+    el.innerHTML = "<div class='avvRapTopp'><b>" + esc(kortDag(x.iso)) + "</b>" + (allaL ? " · " + esc(personNamn(x.uid)) : "") +
+      " · " + esc(projKort(projekt(x.pid))) + (x.a.typ ? " <span class='avvTypEt'>" + esc(x.a.typ) + "</span>" : "") +
+      (tolkaTim(x.a.h) ? " <span class='avvTimEt'>" + fmt(tolkaTim(x.a.h)) + " h</span>" : "") + "</div><div class='avvRapText'>" + esc(String(x.a.text || "").trim() || "–") + "</div>";
+    box.append(el);
+  });
 }
 // Översikten (1.2): uppdelad projektvis – en tabell per projekt med timmar, sist totalt alla projekt.
 // Upp till 2 veckor visas dag för dag (en tabell per vecka), längre perioder per vecka.

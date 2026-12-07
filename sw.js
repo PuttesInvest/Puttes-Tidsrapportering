@@ -1,5 +1,5 @@
 // Gör att appen startar även utan täckning (sidan och verktygen sparas i telefonen).
-const CACHE = "tidrapport-v15";   // höjs vid varje uppdatering (1.16)
+const CACHE = "tidrapport-v16";   // höjs vid varje uppdatering (1.17)
 const FILER = ["./", "index.html", "config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILER)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
