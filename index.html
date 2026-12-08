@@ -707,7 +707,7 @@
     <div class="kort">
       <h2>Konto</h2>
       <p id="kontoInfo" style="margin:0 0 8px;font-size:.9rem"></p>
-      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.17</p>
+      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.18</p>
       <div class="knappar">
         <button class="knapp grå" id="bytLosen">Byt lösenord</button>
         <button class="knapp grå" id="loggaUt">Logga ut</button>
@@ -1153,11 +1153,64 @@ function sparaVecka(vid, direkt) {
   if (direkt) { clearTimeout(timers[uid + vid]); delete vantande[uid + vid]; status("Sparar …"); return fn(); }
   planera(uid + vid, fn);
 }
+// 1.18: slå ihop inställningarna med senaste versionen i molnet, så att ingen enhet skriver över andras ändringar
+let instBas = null;                                   // inställningarna som de såg ut senast vi hämtade/sparade
+const arObj = x => !!x && typeof x === "object" && !Array.isArray(x);
+const stabil = x => JSON.stringify(x, (k, v) => arObj(v) ? Object.keys(v).sort().reduce((o, kk) => (o[kk] = v[kk], o), {}) : v);
+const lika = (a, b) => stabil(a) === stabil(b);
+const idLista = x => Array.isArray(x) && x.length > 0 && x.every(e => arObj(e) && e.id != null);
+function slaIhop(b, l, s) {                            // bas, lokal, server
+  if (lika(l, b)) return s;
+  if (lika(s, b)) return l;
+  if (arObj(l) && arObj(s)) {
+    const ut = {};
+    new Set([...Object.keys(s), ...Object.keys(l)]).forEach(k => { const v = slaIhop(arObj(b) ? b[k] : undefined, l[k], s[k]); if (v !== undefined) ut[k] = v; });
+    return ut;
+  }
+  if (Array.isArray(l) && Array.isArray(s) && (idLista(l) || idLista(s) || idLista(b))) {
+    const B = new Map((Array.isArray(b) ? b : []).filter(arObj).map(e => [e.id, e]));
+    const L = new Map(l.filter(arObj).map(e => [e.id, e])), S = new Map(s.filter(arObj).map(e => [e.id, e]));
+    const ordning = s.filter(arObj).map(e => e.id).concat(l.filter(arObj).map(e => e.id).filter(id => !S.has(id)));
+    const ut = [];
+    ordning.forEach(id => { const v = slaIhop(B.get(id), L.get(id), S.get(id)); if (v !== undefined) ut.push(v); });
+    return ut;
+  }
+  return l;
+}
+function ersattInst(ny) {
+  Object.keys(inst).forEach(k => delete inst[k]); Object.assign(inst, JSON.parse(JSON.stringify(ny)));
+  const a = document.activeElement, skriver = a && /INPUT|TEXTAREA/.test(a.tagName) && a.closest("#vy-inst");
+  try { if (skriver) { ritaRubrik(); ritaDag(); ritaRapport(); } else ritaAllt(); } catch (e) {}
+}
+async function hamtaInstServer() {
+  const s = await vanta(db.doc("foretag/standard").get(), 8000);
+  return s && s.exists ? migreraInst(JSON.parse(JSON.stringify(s.data()))) : null;
+}
+async function hamtaInstIgen() {                       // när appen öppnas igen
+  try {
+    const server = await hamtaInstServer(); if (!server || vantande.inst) return;
+    const ihop = instBas ? slaIhop(instBas, JSON.parse(JSON.stringify(inst)), server) : server;
+    instBas = JSON.parse(JSON.stringify(server));
+    if (!lika(ihop, inst)) ersattInst(ihop);
+  } catch (e) {}
+}
 function sparaInst() {
   ritaRapport();
   planera("inst", async () => {
-    try { await skriv("foretag/standard", JSON.parse(JSON.stringify(inst))); status("Sparat ✓"); }
-    catch (e) { felVidSparning(e); }
+    try {
+      let ut = JSON.parse(JSON.stringify(inst));
+      try {
+        const server = instBas ? await hamtaInstServer() : null;
+        if (server) {
+          const ihop = slaIhop(instBas, ut, server);
+          if (!lika(ihop, ut)) ersattInst(ihop);
+          ut = JSON.parse(JSON.stringify(ihop));
+        }
+      } catch (e) {}
+      await skriv("foretag/standard", ut);
+      instBas = JSON.parse(JSON.stringify(ut));
+      status("Sparat ✓");
+    } catch (e) { felVidSparning(e); }
   });
 }
 
@@ -1230,6 +1283,7 @@ async function inloggad(user) {
     } else if (arAdmin) await skriv("foretag/standard", JSON.parse(JSON.stringify(inst)));
   } catch (e) {}
   inst = migreraInst(inst);
+  instBas = JSON.parse(JSON.stringify(inst));   // 1.18
   try { aktivtProjekt = localStorage.getItem("tid_projekt_" + minId) || forstaProjekt(); } catch (e) { aktivtProjekt = forstaProjekt(); }
   aktivt();
   $("lagringsInfo").textContent = "Tiden sparas säkert i molnet och finns på alla dina enheter. Den fungerar även utan täckning och skickas när du har nät igen. " +
@@ -1320,7 +1374,8 @@ $("bytLosen").onclick = async () => {
 };
 // Hämta det senaste när appen öppnas igen (t.ex. om administratören låst upp en vecka)
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && db && visadId && !Object.keys(vantande).length) laddaPerson(visadId);
+  if (document.visibilityState === "hidden") { if (Object.keys(vantande).length) sparaNu(); return; }   // 1.18: skicka direkt
+  if (document.visibilityState === "visible" && db && visadId && !Object.keys(vantande).length) { laddaPerson(visadId); if (instBas) hamtaInstIgen(); }
 });
 
 // =====================================================
