@@ -342,6 +342,15 @@
   .ovProj.totalt .ovPRubrik { background:var(--svart); color:#fff; border-left-color:var(--gul); }
   .ovProj.totalt .ovPRubrik small { color:#c9cfce; }
   .ovProj.totalt .ovPRubrik span { color:var(--gul); }
+  /* 1.19: Timmar per månad */
+  .ovManad { margin-top:18px; }
+  .ovManad .ovPRubrik { background:var(--svart); color:#fff; align-items:center; }
+  .ovManad .ovPRubrik small { color:#c9cfce; }
+  .manNav { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+  .manNav button { border:none; background:#3a4647; color:#fff; border-radius:7px; width:30px; height:28px; font-size:1rem; font-weight:700; cursor:pointer; }
+  .manNav b { color:var(--gul); font-size:.86rem; min-width:96px; text-align:center; }
+  table.oversikt.manTab td.tot { font-weight:800; }
+  table.oversikt.manTab td .st { margin-left:4px; padding:0 4px; font-size:.6rem; }
   .ovInfo td > div { background:var(--falt); border-radius:9px; padding:7px 9px; font-size:.8rem; box-shadow:inset 0 0 0 1.5px var(--gul); }
   .ovInfoRad { display:flex; gap:8px; padding-top:4px; }
   .ovInfoRad > b { min-width:38px; text-align:right; }
@@ -707,7 +716,7 @@
     <div class="kort">
       <h2>Konto</h2>
       <p id="kontoInfo" style="margin:0 0 8px;font-size:.9rem"></p>
-      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.18</p>
+      <p class="tips" style="margin:-4px 0 8px">Puttes tidrapportering version 1.19</p>
       <div class="knappar">
         <button class="knapp grå" id="bytLosen">Byt lösenord</button>
         <button class="knapp grå" id="loggaUt">Logga ut</button>
@@ -2419,6 +2428,8 @@ async function hamtaAlla() {
     alla = ut; status("Sparat ✓");
   } catch (e) { status("⚠️ Kunde inte hämta"); toast("Kunde inte hämta allas tider"); }
 }
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#snabbPeriod .chip")) ovManad = null; }, true);   // 1.19
+document.addEventListener("change", e => { if (e.target && (e.target.id === "rFran" || e.target.id === "rTill")) ovManad = null; }, true);
 function period() {
   let f = $("rFran").value || "2000-01-01", t = $("rTill").value || "2099-12-31";
   if (f > t) [f, t] = [t, f];
@@ -2572,6 +2583,35 @@ function vaxlaFakt(pid, vid, h, R) {
     sparaInst(); ritaOversikt(R); toast("Återställt");
   });
 }
+// 1.19: totalt antal timmar per anställd och kalendermånad (alla projekt), för avstämning
+let ovManad = null;   // "2026-12" när man bläddrat, annars följer månaden perioden
+function manadStandard() { const till = period()[1], idag = idagIso(); return (till > idag ? idag : till).slice(0, 7); }
+function manadFlytta(ym, n) { let [y, m] = ym.split("-").map(Number); m += n; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; } return y + "-" + String(m).padStart(2, "0"); }
+function manadsTotal() {
+  const ym = ovManad || manadStandard(), [y, m] = ym.split("-").map(Number);
+  const lista = sorteradeAnv().map(a => {
+    const karta = (alla || {})[a.id] || {};
+    let arb = 0, fr = 0; const vids = new Set();
+    Object.entries(allaDagar(karta)).forEach(([iso, d]) => {
+      if (iso.slice(0, 7) !== ym) return;
+      (d.rader || []).forEach(r => { const t = tolkaTim(r.t); if (!(t > 0)) return; vids.add(veckaId(iso)); if (arFranRad(r)) fr += t; else arb += t; });
+    });
+    const ej = [...vids].some(vid => (karta[vid] || {}).status !== "inskickad");
+    return { a, arb, fr, tot: arb + fr, ej };
+  }).filter(x => x.a.aktiv !== false || x.tot);
+  const medFr = lista.some(x => x.fr > 0), sum = k => lista.reduce((s, x) => s + x[k], 0);
+  let html = '<div class="ovProj ovManad"><div class="ovPRubrik"><div><b>Timmar per månad</b><small>alla projekt · hela månaden, oberoende av vald period</small></div>' +
+    '<div class="manNav"><button type="button" data-man="-1" aria-label="Föregående månad">‹</button><b>' + stor(MANADER[m - 1]) + " " + y + '</b><button type="button" data-man="1" aria-label="Nästa månad">›</button></div></div>';
+  html += '<table class="oversikt manTab"><tr><th>Person</th>' + (medFr ? "<th>Arbete</th><th>Frånvaro</th>" : "") + "<th>Totalt</th></tr>";
+  lista.forEach(x => {
+    html += '<tr><td class="namn"><button data-id="' + esc(x.a.id) + '">' + esc(x.a.namn || x.a.epost) + "</button></td>" +
+      (medFr ? "<td>" + (x.arb ? fmt(x.arb) : "–") + "</td><td>" + (x.fr ? fmt(x.fr) : "–") + "</td>" : "") +
+      '<td class="tot">' + (x.tot ? fmt(x.tot) + " h" : "–") + (x.tot && x.ej ? '<span class="st ej" title="Någon vecka i månaden är inte inskickad än">ej</span>' : "") + "</td></tr>";
+  });
+  html += '<tr class="sumRad"><td>Summa</td>' + (medFr ? "<td>" + fmt(sum("arb")) + "</td><td>" + fmt(sum("fr")) + "</td>" : "") + "<td>" + fmt(sum("tot")) + " h</td></tr></table>";
+  html += '<p class="tips" style="margin:6px 0 0">Räknar alla timmar personen har skrivit under kalendermånaden, i alla projekt. "ej" = någon vecka i månaden är inte inskickad än, så summan kan ändras.</p></div>';
+  return html;
+}
 function ritaOversikt(R) {
   const kort = $("oversiktKort");
   $("ovVaxla").querySelector("h2 small").textContent = R.en ? "tryck på en ruta för att se noteringen" : "tryck på ett namn för att se och rätta personens tid";
@@ -2673,7 +2713,9 @@ function ritaOversikt(R) {
   if (block.length) html += '<p class="tips" style="margin:8px 0 0">' + (dagVis
     ? "Tryck på en ruta för att se vad timmarna gällde. Randig ruta = dagen är uppdelad på flera skeden/ÄTA. Grönt = fakturerat – tryck på veckoknappen för hela veckan eller på en dags rubrik för bara den dagen."
     : "Välj högst två veckor för att se timmarna dag för dag. Grön kolumn (✓) = fakturerad vecka, ◐ = vissa dagar fakturerade, ○ = ej fakturerad – tryck för att markera hela veckan.") + "</p>";
+  html += manadsTotal();   // 1.19
   $("oversikt").innerHTML = html;
+  $("oversikt").querySelectorAll("button[data-man]").forEach(b => b.onclick = () => { ovManad = manadFlytta(ovManad || manadStandard(), Number(b.dataset.man)); ritaOversikt(R); });   // 1.19
   $("oversikt").querySelectorAll("button.faktKnapp, button.faktMini").forEach(b => b.onclick = () => b.dataset.hel ? toast("Alla dagar är fakturerade. Tryck på en dags rubrik för att ändra.") : vaxlaFakt(b.dataset.fp, b.dataset.fv, Number(b.dataset.fh), R));   // 1.12 (1.13)
   $("oversikt").querySelectorAll("button.faktDagKnapp").forEach(b => b.onclick = () => vaxlaFaktDag(b.dataset.fp, b.dataset.fd, Number(b.dataset.fh), R));
   $("oversikt").querySelectorAll("button[data-id]").forEach(b => b.onclick = async () => {
